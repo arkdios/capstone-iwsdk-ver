@@ -7,9 +7,9 @@ RAM: 15.7
 - IWSDK version (npm ls @iwsdk/core): @iwsdk/core@1.2.0  
 - Step 1 dev server runs: pass
 - Step 3 mouse drag works: pass (partially since it can only be dragged for a short amount of time)
-- Step 4 Pages URL works: pass
+- Step 4 Pages URL works: fail
 - Step 5 fetch on dev URL: pass
-- Step 5 fetch on Pages URL: pass
+- Step 5 fetch on Pages URL: fail (GitHub Pages failed)
 - Step 6 node --test: pass
 - Verdict: IWSDK
 - Step 8 one Three.js copy: yes
