@@ -1,6 +1,7 @@
 // mock-backend-server.mjs
 // A fake backend for testing. Answers POST /ask with a fixed reply.
 import http from 'node:http';
+import { REQUIRED_REQUEST_KEYS } from '../src/assistant/backend-contract.js';
 
 const PORT = 8001;
 
@@ -33,6 +34,14 @@ const server = http.createServer((req, res) => {
       } catch {
         res.writeHead(400, CORS);
         res.end('bad json');
+        return;
+      }
+      // A missing field is a 422, so we find the mistake here.
+      const missing = REQUIRED_REQUEST_KEYS.filter((key) => !(key in payload));
+      if (missing.length > 0) {
+        console.log('422, missing fields:', missing.join(', '));
+        res.writeHead(422, { ...CORS, 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ detail: `missing fields: ${missing.join(', ')}` }));
         return;
       }
       console.log('got question:', payload.question);

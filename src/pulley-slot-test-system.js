@@ -1,82 +1,26 @@
 // pulley-slot-test-system.js
-// This file is a test.
-import {
-  BoxGeometry,
-  CylinderGeometry,
-  Group,
-  MathUtils,
-  Mesh,
-  MeshBasicMaterial,
-  MeshStandardMaterial,
-  Pressed,
-  RayInteractable,
-  SphereGeometry,
-  createSystem,
-} from '@iwsdk/core';
+// Gate 0 test: drag a pulley along the table rim. It snaps to one of 72 slots (every 5 degrees).
+// The wheel angle comes from the slot, so the wheel cannot spin.
+// This file is a test. We delete it after Gate 0.
+import { Pressed, RayInteractable, createSystem } from '@iwsdk/core';
+import { buildClampPulley } from './lab-assets/clamp-pulley-asset.js';
+import { isLeftButtonDown } from './left-button.js';
+import { LAB5_CASES } from './logic/lab5-cases.js';
 import {
   SLOT_COUNT,
   angleToSlot,
   pointToAngleDeg,
   slotToAngleDeg,
   slotToPoint,
+  slotToYaw,
 } from './logic/slot-math.js';
-import { isLeftButtonDown } from './left-button.js';
-import { HOOK_RADIUS, TABLE_RADIUS, TABLE_X, TABLE_Y, TABLE_Z } from './table-constants.js';
+import { TABLE_RADIUS, TABLE_X, TABLE_Y, TABLE_Z } from './table-constants.js';
 import { createTablePointer } from './table-pointer.js';
 import { testState } from './gate0-state.js';
 import { createOverlay } from './page-overlay.js';
 
-const START_SLOT = 0;
-const MAJOR_TICK_EVERY = 6; // a long tick every 6 slots (30 degrees)
-const SHORT_TICK = 0.02; // metres
-const LONG_TICK = 0.045; // metres
-const TICK_GAP = 0.01; // gap between the tick end and the rim
-const HIT_RADIUS = 0.1; // radius of the invisible grab shape, in metres
-
-// Builds the 72 degree ticks that sit on the table top.
-export function buildRimTicks() {
-  const ticks = new Group();
-  const material = new MeshBasicMaterial({ color: 0x111111 });
-  const shortGeometry = new BoxGeometry(SHORT_TICK, 0.002, 0.004);
-  const longGeometry = new BoxGeometry(LONG_TICK, 0.002, 0.006);
-  for (let slot = 0; slot < SLOT_COUNT; slot++) {
-    const isMajor = slot % MAJOR_TICK_EVERY === 0;
-    const length = isMajor ? LONG_TICK : SHORT_TICK;
-    const centerRadius = TABLE_RADIUS - TICK_GAP - length / 2;
-    const point = slotToPoint(slot, centerRadius, TABLE_X, TABLE_Z);
-    const tick = new Mesh(isMajor ? longGeometry : shortGeometry, material);
-    tick.position.set(point.x, TABLE_Y + 0.001, point.z);
-    tick.rotation.y = MathUtils.degToRad(slotToAngleDeg(slot));
-    ticks.add(tick);
-  }
-  return ticks;
-}
-
-// Builds one pulley. Its local +x points away from the table centre.
-// The wheel plane holds the outward direction and "up", so the wheel faces along the rim.
-export function buildPulley() {
-  const pulley = new Group();
-  const metal = new MeshStandardMaterial({ color: 0x9aa4ad });
-  const clamp = new Mesh(new BoxGeometry(0.06, 0.04, 0.05), metal);
-  clamp.position.set(-0.02, 0.02, 0);
-  const wheel = new Mesh(new CylinderGeometry(0.04, 0.04, 0.012, 32), metal);
-  wheel.rotation.x = Math.PI / 2; // wheel axis points sideways
-  wheel.position.set(0.02, 0.03, 0);
-  const hook = new Mesh(
-    new SphereGeometry(0.012, 16, 12),
-    new MeshStandardMaterial({ color: 0xffcc00 }),
-  );
-  hook.position.set(HOOK_RADIUS - TABLE_RADIUS, -0.02, 0);
-  // An invisible, bigger shape so the pulley is easy to hit with the mouse.
-  const hitArea = new Mesh(
-    new CylinderGeometry(HIT_RADIUS, HIT_RADIUS, 0.12, 24),
-    new MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
-  );
-  hitArea.position.set(0, 0.05, 0);
-  pulley.add(clamp, wheel, hook, hitArea);
-  pulley.userData.kind = 'pulley'; // lets each test system tell parts apart
-  return pulley;
-}
+// Start on the first pulley of Case A (30 degrees).
+const START_SLOT = angleToSlot(LAB5_CASES[0].loads[0].angleDeg);
 
 export class PulleySlotTestSystem extends createSystem({
   // Parts that can be picked AND are held down by the mouse right now.
@@ -86,10 +30,9 @@ export class PulleySlotTestSystem extends createSystem({
     this.pointer = createTablePointer(document.getElementById('scene-container'), this.camera);
     this.dragged = null; // the pulley entity while the mouse holds it
     this.currentSlot = -1; // -1 means "not placed yet"
-    this.pulley = buildPulley();
+    this.pulley = buildClampPulley();
     this.readout = createOverlay('left:12px;top:12px');
 
-    this.world.createTransformEntity(buildRimTicks());
     this.world.createTransformEntity(this.pulley).addComponent(RayInteractable);
     this.moveToSlot(START_SLOT);
     testState.movePulleyToSlot = (slot, force) => this.moveToSlot(slot, force);
@@ -134,7 +77,7 @@ export class PulleySlotTestSystem extends createSystem({
     testState.pulleySlot = slot;
     const point = slotToPoint(slot, TABLE_RADIUS, TABLE_X, TABLE_Z);
     this.pulley.position.set(point.x, TABLE_Y, point.z);
-    this.pulley.rotation.y = MathUtils.degToRad(slotToAngleDeg(slot));
+    this.pulley.rotation.y = slotToYaw(slot);
     this.readout.textContent = `Pulley: ${slotToAngleDeg(slot)}° (slot ${slot} of ${SLOT_COUNT})`;
   }
 }

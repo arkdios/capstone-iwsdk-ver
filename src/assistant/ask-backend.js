@@ -21,16 +21,17 @@ function isValidReply(data) {
  * @param {string} url Full address, for example http://localhost:8001/ask
  * @param {string} question The question text.
  * @param {number} timeoutMs Give up after this many milliseconds.
+ * @param {object} extraFields The other request fields, for example from buildAskFields().
  * @returns {Promise<{ok: true, answer: string, retrievalMs: number, llmMs: number} | {ok: false, reason: string}>}
  */
-export async function askBackend(url, question, timeoutMs = 3000) {
+export async function askBackend(url, question, timeoutMs = 3000, extraFields = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ ...extraFields, question }),
       signal: controller.signal,
     });
     if (!response.ok) {

@@ -1,10 +1,16 @@
 // question-hud-check.js
 import { askBackend } from './assistant/ask-backend.js';
+import { buildAskFields } from './assistant/ask-payload.js';
 import { createButton, createOverlay } from './page-overlay.js';
 
 const QUESTION = 'What should I do next?';
-const TIMEOUT_MS = 3000;
+// John's backend answers in about 3 seconds (CMPT 496 report, Table 5), so 3 s is too short.
+const TIMEOUT_MS = 20000;
 const FPS_WINDOW_MS = 1000;
+
+const SESSION_ID = `session-${Date.now()}`; // one id for this page visit
+const VISIT_START_MS = performance.now();
+let requestCount = 0;
 
 // Shows the frames per second, updated once a second.
 function startFpsReadout() {
@@ -38,7 +44,13 @@ export function setupHudTest(backendUrl) {
     button.disabled = true;
     answer.textContent = 'Thinking...';
     try {
-      const result = await askBackend(backendUrl, QUESTION, TIMEOUT_MS);
+      requestCount += 1;
+      const fields = buildAskFields({
+        sessionId: SESSION_ID,
+        requestId: requestCount,
+        tMs: Math.round(performance.now() - VISIT_START_MS),
+      });
+      const result = await askBackend(backendUrl, QUESTION, TIMEOUT_MS, fields);
       answer.textContent = result.ok
         ? `${result.answer} (retrieval ${result.retrievalMs} ms, llm ${result.llmMs} ms)`
         : `No backend (${result.reason}). The rule-based guide answers here.`;

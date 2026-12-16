@@ -88,3 +88,23 @@ test('a stopped server gives reason unreachable', async () => {
   const result = await askBackend(url, 'q', 1000);
   assert.deepEqual(result, { ok: false, reason: 'unreachable' });
 });
+
+test('extra fields are sent next to the question', async () => {
+  let received = null;
+  const { server, url } = await startServer((req, res) => {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk;
+    });
+    req.on('end', () => {
+      received = JSON.parse(body);
+      sendJson(res, 200, JSON.stringify({ answer: 'ok', retrieval_ms: 1, llm_ms: 1 }));
+    });
+  });
+  try {
+    await askBackend(url, 'Hello?', 3000, { session_id: 's1', request_id: 3 });
+    assert.deepEqual(received, { session_id: 's1', request_id: 3, question: 'Hello?' });
+  } finally {
+    await stopServer(server);
+  }
+});

@@ -1,22 +1,20 @@
 // drag-test-system.js
-// This file is a test.
+// Gate 0 test: build the force table and the centre ring, then drag the ring with the mouse.
+// The ring stays on the table top. This file is a test. We delete it after Gate 0.
+import { Pressed, RayInteractable, createSystem } from '@iwsdk/core';
 import {
-  CylinderGeometry,
-  Mesh,
-  MeshStandardMaterial,
-  Pressed,
-  RayInteractable,
-  TorusGeometry,
-  createSystem,
-} from '@iwsdk/core';
+  CENTER_RING_OUTER_RADIUS,
+  CENTER_RING_REST_Y,
+  buildCenterRing,
+} from './lab-assets/center-ring-asset.js';
+import { buildForceTable } from './lab-assets/force-table-asset.js';
 import { isLeftButtonDown } from './left-button.js';
 import { clampToDisc } from './logic/clamp-disc.js';
 import { TABLE_RADIUS, TABLE_X, TABLE_Y, TABLE_Z } from './table-constants.js';
 import { createTablePointer } from './table-pointer.js';
 
-const RING_RADIUS = 0.06;
-const RING_REST_Y = TABLE_Y + 0.015; // the ring lies flat on the table
-const RING_REACH = TABLE_RADIUS - RING_RADIUS - 0.02; // keeps the whole ring on the table top
+const RING_REST_Y = TABLE_Y + CENTER_RING_REST_Y; // the ring lies flat on the table
+const RING_REACH = TABLE_RADIUS - CENTER_RING_OUTER_RADIUS - 0.02; // keeps the whole ring on the table top
 
 export class DragTestSystem extends createSystem({
   // Parts that can be picked AND are pressed by the mouse right now.
@@ -42,25 +40,17 @@ export class DragTestSystem extends createSystem({
     this.cleanupFuncs.push(() => this.pointer.destroy());
   }
 
-  // Build a round table top (not pickable).
+  // Adds the force table (not pickable).
   buildTable() {
-    const table = new Mesh(
-      new CylinderGeometry(TABLE_RADIUS, TABLE_RADIUS, 0.04, 64),
-      new MeshStandardMaterial({ color: 0x8b6b4a }),
-    );
-    table.position.set(TABLE_X, TABLE_Y - 0.02, TABLE_Z);
+    const table = buildForceTable();
+    table.position.set(TABLE_X, TABLE_Y, TABLE_Z);
     this.world.createTransformEntity(table);
   }
 
-  // Build a flat ring (pickable with the mouse).
+  // Adds the centre ring (pickable with the mouse).
   buildRing() {
-    const ring = new Mesh(
-      new TorusGeometry(RING_RADIUS, 0.015, 16, 48),
-      new MeshStandardMaterial({ color: 0xcc3333 }),
-    );
-    ring.rotation.x = Math.PI / 2; // lay the ring flat on the table
+    const ring = buildCenterRing();
     ring.position.set(TABLE_X, RING_REST_Y, TABLE_Z);
-    ring.userData.kind = 'ring'; // lets the other test systems tell parts apart
     this.world.createTransformEntity(ring).addComponent(RayInteractable);
   }
 

@@ -1,11 +1,22 @@
 // table-constants.js
-// Shared numbers for the test table and every test file reads them from here
+// Shared numbers for the lab set. Every file that needs a size or a height reads it from here.
 
 export const TABLE_X = 0; // table centre, left to right
-export const TABLE_Y = 0.9; // height of the table top
 export const TABLE_Z = -1.2; // table centre, in front of the start position (negative = in front)
 export const TABLE_RADIUS = 0.6;
+export const TABLE_THICKNESS = 0.04;
 
-// Where a mass hangs from a pulley: just outside the rim, below the table top.
-export const HOOK_RADIUS = TABLE_RADIUS + 0.065;
-export const HANG_Y = TABLE_Y - 0.15;
+// The force table stands on three legs on a lab bench (lab slides, slide 18).
+export const BENCH_TOP_Y = 0.8; // height of the bench top
+export const TABLE_LEG_HEIGHT = 0.3; // from the bench top up to the table top
+export const TABLE_Y = BENCH_TOP_Y + TABLE_LEG_HEIGHT; // height of the table top
+
+// Pulley size. The clamp grips the table rim. The wheel sticks out past the rim.
+export const PULLEY_WHEEL_RADIUS = 0.085;
+export const PULLEY_AXLE_OUT = 0.1; // wheel centre, past the table rim
+export const PULLEY_AXLE_UP = 0.12; // wheel centre, above the table top
+
+// Where a mass hangs from a pulley: straight below the outer edge of the wheel.
+export const HOOK_RADIUS = TABLE_RADIUS + PULLEY_AXLE_OUT + PULLEY_WHEEL_RADIUS;
+export const HOOK_TOP_Y = TABLE_Y + PULLEY_AXLE_UP; // where the string leaves the wheel
+export const HANG_EYE_Y = TABLE_Y - 0.08; // height of the eye (the top) of a hanging mass

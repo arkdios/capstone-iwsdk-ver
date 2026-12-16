@@ -1,54 +1,41 @@
 // mass-snap-test-system.js
-// This file is a test
-import {
-  CylinderGeometry,
-  Mesh,
-  MeshStandardMaterial,
-  Pressed,
-  RayInteractable,
-  createSystem,
-} from '@iwsdk/core';
+// Gate 0 test: drag a hooked mass along the bench. Let go near the pulley hook and it snaps on.
+// Let go anywhere else and it goes back to its start spot on the bench.
+// This file is a test. We delete it after Gate 0.
+import { Pressed, RayInteractable, createSystem } from '@iwsdk/core';
+import { buildHookedMass, hookedMassHeight } from './lab-assets/hooked-mass-asset.js';
 import { isLeftButtonDown } from './left-button.js';
 import { clampToDisc } from './logic/clamp-disc.js';
 import { slotToPoint } from './logic/slot-math.js';
 import {
-  HANG_Y,
+  BENCH_TOP_Y,
+  HANG_EYE_Y,
   HOOK_RADIUS,
   TABLE_X,
-  TABLE_Y,
   TABLE_Z,
 } from './table-constants.js';
 import { createTablePointer } from './table-pointer.js';
 import { testState } from './gate0-state.js';
 import { createOverlay } from './page-overlay.js';
 
-const MASS_HEIGHT = 0.06;
-const REST_Y = TABLE_Y + MASS_HEIGHT / 2; // centre height of a mass lying on the table
-const SNAP_DISTANCE = 0.12; // metres, measured along the table
-const START_X = TABLE_X - 0.3;
-const START_Z = TABLE_Z + 0.35;
-const MASS_REACH = 1.0; // the mass cannot be dragged further than this from the table centre
-
-// Builds one mass.
-export function buildMass() {
-  const mass = new Mesh(
-    new CylinderGeometry(0.025, 0.025, MASS_HEIGHT, 24),
-    new MeshStandardMaterial({ color: 0x2f6fd0 }),
-  );
-  mass.userData.kind = 'mass'; // lets each test system tell parts apart
-  return mass;
-}
+const MASS_GRAMS = 200;
+// The mass origin is the top of its hook. Standing on the bench, it is this high.
+const REST_Y = BENCH_TOP_Y + hookedMassHeight(MASS_GRAMS);
+const SNAP_DISTANCE = 0.12; // metres, measured along the bench
+const START_X = TABLE_X - 0.95; // the mass starts on the bench, front left
+const START_Z = TABLE_Z + 0.55;
+const MASS_REACH = 0.9; // the mass cannot be dragged further than this from the table centre
 
 export class MassSnapTestSystem extends createSystem({
   // Parts that can be picked AND are held down by the mouse right now.
   pressed: { required: [RayInteractable, Pressed] },
 }) {
   init() {
-    // The plane sits at the mass centre height, so the mass slides flat on the table.
-    this.pointer = createTablePointer(document.getElementById('scene-container'), this.camera, REST_Y);
+    // The plane is the bench top, so the mass slides flat along the bench.
+    this.pointer = createTablePointer(document.getElementById('scene-container'), this.camera, BENCH_TOP_Y);
     this.dragged = null; // the mass entity while the left button holds it
-    this.grabOffset = { x: 0, z: 0 }; // where the mouse took the mass, relative to its centre
-    this.mass = buildMass();
+    this.grabOffset = { x: 0, z: 0 }; // where the mouse took the mass, relative to its origin
+    this.mass = buildHookedMass(MASS_GRAMS);
     this.mass.position.set(START_X, REST_Y, START_Z);
     this.status = createOverlay('left:12px;top:60px');
     this.status.textContent = 'Mass: at start';
@@ -82,7 +69,7 @@ export class MassSnapTestSystem extends createSystem({
     this.status.textContent = 'Mass: held';
   }
 
-  // Runs every frame. While dragging, follow the mouse on the table plane.
+  // Runs every frame. While dragging, follow the mouse on the bench plane.
   update() {
     if (this.dragged === null) return;
     if (!isLeftButtonDown()) {
@@ -107,7 +94,7 @@ export class MassSnapTestSystem extends createSystem({
     const hook = slotToPoint(testState.pulleySlot, HOOK_RADIUS, TABLE_X, TABLE_Z);
     const distance = Math.hypot(this.mass.position.x - hook.x, this.mass.position.z - hook.z);
     if (distance <= SNAP_DISTANCE) {
-      this.mass.position.set(hook.x, HANG_Y, hook.z);
+      this.mass.position.set(hook.x, HANG_EYE_Y, hook.z);
       this.status.textContent = 'Mass: hanging on the hook';
     } else {
       this.mass.position.set(START_X, REST_Y, START_Z);

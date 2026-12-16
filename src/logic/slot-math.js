@@ -1,5 +1,5 @@
 // slot-math.js
-// Pure maths for the 72 pulley slots around the table rim
+// Pure maths for the 72 pulley slots around the table rim.
 
 export const SLOT_COUNT = 72;
 export const SLOT_STEP_DEG = 360 / SLOT_COUNT; // 5 degrees
@@ -11,7 +11,7 @@ export function wrapDegrees(deg) {
 
 // Angle of a point around the table centre, in degrees.
 export function pointToAngleDeg(x, z, centerX, centerZ) {
-  const rad = Math.atan2(-(z - centerZ), x - centerX);
+  const rad = Math.atan2(-(x - centerX), z - centerZ);
   return wrapDegrees((rad * 180) / Math.PI);
 }
 
@@ -29,7 +29,13 @@ export function slotToAngleDeg(slot) {
 export function slotToPoint(slot, radius, centerX, centerZ) {
   const rad = (slotToAngleDeg(slot) * Math.PI) / 180;
   return {
-    x: centerX + radius * Math.cos(rad),
-    z: centerZ - radius * Math.sin(rad),
+    x: centerX - radius * Math.sin(rad),
+    z: centerZ + radius * Math.cos(rad),
   };
+}
+
+// The turn around the up axis (three.js rotation.y, in radians) that makes an
+// object's local +x point away from the table centre at this slot.
+export function slotToYaw(slot) {
+  return -((slotToAngleDeg(slot) * Math.PI) / 180 + Math.PI / 2);
 }
