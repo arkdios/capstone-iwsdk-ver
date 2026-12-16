@@ -37,7 +37,7 @@
       }
     },
     "features": {
-      "locomotion": false,
+      "locomotion": true,
       "grabbing": true,
       "physics": false,
       "sceneUnderstanding": false,

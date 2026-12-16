@@ -3,7 +3,7 @@
 import { MeshStandardMaterial } from '@iwsdk/core';
 
 export const COLORS = {
-  benchTop: 0x15171a, // black lab bench top
+  benchSteel: 0xc4cacf, // grey steel bench top (multiplies the brushed pattern)
   benchBase: 0xb4babf, // grey cabinets under the bench
   tableEdge: 0xe9eae6, // off-white edge of the force table
   tableLeg: 0xd5d9dc, // pale grey table legs

@@ -8,6 +8,8 @@ export const TABLE_THICKNESS = 0.04;
 
 // The force table stands on three legs on a lab bench (lab slides, slide 18).
 export const BENCH_TOP_Y = 0.8; // height of the bench top
+export const BENCH_WIDTH = 2.4; // bench size, left to right
+export const BENCH_DEPTH = 1.9; // bench size, front to back
 export const TABLE_LEG_HEIGHT = 0.3; // from the bench top up to the table top
 export const TABLE_Y = BENCH_TOP_Y + TABLE_LEG_HEIGHT; // height of the table top
 

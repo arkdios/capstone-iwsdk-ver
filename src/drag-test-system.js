@@ -12,6 +12,7 @@ import { isLeftButtonDown } from './left-button.js';
 import { clampToDisc } from './logic/clamp-disc.js';
 import { TABLE_RADIUS, TABLE_X, TABLE_Y, TABLE_Z } from './table-constants.js';
 import { createTablePointer } from './table-pointer.js';
+import { testState } from './gate0-state.js';
 
 const RING_REST_Y = TABLE_Y + CENTER_RING_REST_Y; // the ring lies flat on the table
 const RING_REACH = TABLE_RADIUS - CENTER_RING_OUTER_RADIUS - 0.02; // keeps the whole ring on the table top
@@ -52,6 +53,7 @@ export class DragTestSystem extends createSystem({
     const ring = buildCenterRing();
     ring.position.set(TABLE_X, RING_REST_Y, TABLE_Z);
     this.world.createTransformEntity(ring).addComponent(RayInteractable);
+    testState.ring = ring; // the string test reads the ring position from here
   }
 
   // Starts a drag, only when the left button is really down.

@@ -1,21 +1,14 @@
 // scale-asset-check.js
-// This file is a test. It puts the spring scale on the bench and adds a slider that moves
-// the tab from 0 N to 6 N, so we can read the scale at the default zoom.
-import { buildSpringScale, setSpringScaleReading } from './lab-assets/spring-scale-asset.js';
+// This file is a test. It adds a slider that moves the spring scale tab from 0 N to 6 N,
+// so we can read the scale at the default zoom. The scale itself is built and moved
+// by scale-drag-system.js.
+import { setSpringScaleReading } from './lab-assets/spring-scale-asset.js';
 import { SCALE_MAX_N } from './logic/scale-math.js';
 import { createOverlay } from './page-overlay.js';
-import { BENCH_TOP_Y, TABLE_X, TABLE_Z } from './table-constants.js';
+import { testState } from './gate0-state.js';
 
-// The scale lies on the bench, front right, with its hook pointing at the table.
-const SCALE_X = TABLE_X + 0.45;
-const SCALE_Z = TABLE_Z + 0.75;
-
-// Adds the scale to the world and a slider that drives it.
-export function setupScaleCheck(world) {
-  const scale = buildSpringScale();
-  scale.position.set(SCALE_X, BENCH_TOP_Y, SCALE_Z);
-  world.createTransformEntity(scale);
-
+// Adds the slider. Call it after the scale drag system is registered.
+export function setupScaleCheck() {
   const panel = createOverlay('left:12px;bottom:12px');
   const label = document.createElement('div');
   const slider = document.createElement('input');
@@ -27,7 +20,7 @@ export function setupScaleCheck(world) {
 
   function showForce() {
     const force = Number(slider.value);
-    setSpringScaleReading(scale, force);
+    if (testState.scale !== null) setSpringScaleReading(testState.scale, force);
     label.textContent = `Test force: ${force.toFixed(1)} N`;
   }
   slider.addEventListener('input', showForce);
