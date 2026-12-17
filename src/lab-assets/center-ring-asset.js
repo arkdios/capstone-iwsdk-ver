@@ -2,13 +2,14 @@
 // The small steel ring that all string arms are tied to (slide 18 and 20).
 // When the pulls of all arms cancel, the ring sits around the post in the table centre.
 import { Group, Mesh, TorusGeometry } from '@iwsdk/core';
+import { RING_REST_ABOVE_TABLE } from '../table-constants.js';
 import { COLORS, solid } from './lab-palette.js';
 import { createCylinderHitArea } from './invisible-hit-area.js';
 
 export const CENTER_RING_RADIUS = 0.06; // from the ring centre to the middle of its wire
-const WIRE_RADIUS = 0.009;
+const WIRE_RADIUS = RING_REST_ABOVE_TABLE;
 // The ring lies flat on the table, so its middle is one wire radius above the surface.
-export const CENTER_RING_REST_Y = WIRE_RADIUS;
+export const CENTER_RING_REST_Y = RING_REST_ABOVE_TABLE;
 // The outer edge of the ring, used to keep the whole ring on the table.
 export const CENTER_RING_OUTER_RADIUS = CENTER_RING_RADIUS + WIRE_RADIUS;
 

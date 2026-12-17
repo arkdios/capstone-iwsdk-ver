@@ -15,11 +15,11 @@ import {
 } from '@iwsdk/core';
 import { COLORS, solid } from './lab-palette.js';
 import { createCylinderHitArea } from './invisible-hit-area.js';
+import { HOOK_STEM, hookedMassHeight, massSize } from '../logic/mass-size.js';
 
-const BIGGEST_GRAMS = 200;
-const BIGGEST_RADIUS = 0.065; // base radius of the 200 g mass
-const BIGGEST_BODY_HEIGHT = 0.1; // body height of the 200 g mass
-const HOOK_STEM = 0.075; // from the top of the hook down to the top of the cone
+// The asset file keeps using this name, so other files can import it from here.
+export { hookedMassHeight };
+
 const HOOK_WIRE = 0.0065;
 const TOP_SHARE = 0.42; // the flat top of the cone is this share of the base radius
 const BAND_START = 0.18; // the label band starts this share of the body height above the base
@@ -28,17 +28,6 @@ const LABEL_WIDTH = 1024;
 const LABEL_HEIGHT = 128;
 
 const labelMaterials = new Map(); // one label material per mass, built on first use
-
-// Body size grows with the cube root of the mass, so a 50 g mass looks smaller than a 200 g one.
-function sizeOf(grams) {
-  const factor = Math.cbrt(grams / BIGGEST_GRAMS);
-  return { radius: BIGGEST_RADIUS * factor, bodyHeight: BIGGEST_BODY_HEIGHT * factor };
-}
-
-// Distance from the hook top to the bottom of the mass.
-export function hookedMassHeight(grams) {
-  return HOOK_STEM + sizeOf(grams).bodyHeight;
-}
 
 // The label: white band with the mass in black, written on the front and on the back.
 function labelMaterialFor(grams) {
@@ -82,7 +71,7 @@ function buildHook() {
 }
 
 export function buildHookedMass(grams) {
-  const { radius, bodyHeight } = sizeOf(grams);
+  const { radius, bodyHeight } = massSize(grams);
   const total = hookedMassHeight(grams);
   const mass = new Group();
 

@@ -1,0 +1,55 @@
+// lab-setup.js
+// Builds the lab: the room, the bench, the force table, the parts and the page buttons.
+// The order of the systems matters. They run in this order every frame:
+// pulleys, scale, masses, ring (the balance), strings (draws everything last).
+import { EnvironmentType, LocomotionEnvironment } from '@iwsdk/core';
+import { setupCameraOrbit } from './camera-orbit.js';
+import { GuideWallSystem } from './guide-wall-system.js';
+import { applyBlueGloves } from './glove-hands.js';
+import { buildLabBench } from './lab-assets/lab-bench-asset.js';
+import { buildRoom } from './lab-assets/room-asset.js';
+import { setupLabHud } from './lab-hud.js';
+import { labState } from './lab-state.js';
+import { MassSystem } from './mass-system.js';
+import { PulleySystem } from './pulley-system.js';
+import { setupHudTest } from './question-hud-check.js';
+import { RingSystem } from './ring-system.js';
+import { ScaleSystem } from './scale-system.js';
+import { StringSystem } from './string-system.js';
+import { BENCH_TOP_Y, TABLE_X, TABLE_Y, TABLE_Z } from './table-constants.js';
+
+// The room. The floor takes the locomotion component, so a VR user can walk or teleport on it.
+function addRoom(world) {
+  const { room, floor } = buildRoom();
+  world.createTransformEntity(room);
+  world
+    .createTransformEntity(floor)
+    .addComponent(LocomotionEnvironment, { type: EnvironmentType.STATIC });
+}
+
+// The bench under the force table. It does nothing. It only has to be there and look right.
+function addLabBench(world) {
+  const bench = buildLabBench(BENCH_TOP_Y);
+  bench.position.set(TABLE_X, BENCH_TOP_Y, TABLE_Z);
+  world.createTransformEntity(bench);
+}
+
+export function setupLab(world) {
+  const container = document.getElementById('scene-container');
+  addRoom(world);
+  addLabBench(world);
+  world.registerSystem(PulleySystem);
+  world.registerSystem(ScaleSystem);
+  world.registerSystem(MassSystem);
+  world.registerSystem(RingSystem);
+  world.registerSystem(StringSystem); // last, so it draws the final positions
+  world.registerSystem(GuideWallSystem);
+  setupCameraOrbit(world, container, { x: TABLE_X, y: TABLE_Y, z: TABLE_Z });
+  setupLabHud();
+  applyBlueGloves(world);
+  setupHudTest('http://localhost:8001/ask');
+  // For checks in the browser console: window.__lab.pulleys, .masses, .scaleState, .ringOffsetM, .camera
+  labState.camera = world.camera; // lets a browser check project parts to screen positions
+  labState.guide = world.getSystem(GuideWallSystem); // lets a browser check find the guide buttons
+  window.__lab = labState;
+}

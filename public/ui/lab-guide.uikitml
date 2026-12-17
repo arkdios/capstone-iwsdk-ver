@@ -1,0 +1,81 @@
+<!--
+  The lab guide on the front wall. One page at a time: the title, the text, and Prev / Next.
+  The code fills the text (see src/guide-wall-system.js). Sizes are tuned for a panel scale of 0.34,
+  so the panel is about 3.4 m wide on the wall.
+-->
+<style>
+  .root {
+    flex-direction: column;
+    width: 1000px;
+    height: 600px;
+    padding: 30px;
+    gap: 12px;
+    border-radius: 28px;
+    border-width: 2px;
+    border-color: #3a3f47;
+    background-color: #1b1d22;
+  }
+
+  .step {
+    color: #f5d90a;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+  }
+
+  .title {
+    color: #fafaf7;
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 52px;
+  }
+
+  .body {
+    color: #e6e8ec;
+    font-size: 29px;
+    font-weight: 500;
+    line-height: 40px;
+  }
+
+  .lines {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .spacer {
+    flex-grow: 1;
+  }
+
+  .nav {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .page {
+    color: #c9ccd3;
+    font-size: 26px;
+  }
+</style>
+<div class="root">
+  <span id="guide-step" class="step">STEP</span>
+  <span id="guide-title" class="title">Title</span>
+  <div class="lines">
+    <span id="guide-line-1" class="body">Line</span>
+    <span id="guide-line-2" class="body">Line</span>
+    <span id="guide-line-3" class="body">Line</span>
+    <span id="guide-line-4" class="body">Line</span>
+    <span id="guide-line-5" class="body">Line</span>
+    <span id="guide-line-6" class="body">Line</span>
+  </div>
+  <div class="spacer"></div>
+  <div class="nav">
+    <Button id="guide-prev">
+      <ButtonLabel>Prev</ButtonLabel>
+    </Button>
+    <span id="guide-page" class="page">1 / 1</span>
+    <Button id="guide-next">
+      <ButtonLabel>Next</ButtonLabel>
+    </Button>
+  </div>
+</div>

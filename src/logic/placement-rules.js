@@ -1,14 +1,10 @@
 // placement-rules.js
 // Pure maths for loose parts (masses, the spring scale). It answers: what can a part rest on,
-// what is it blocked by, and how does it fall. No engine imports, so Node can test it.
-//
-// A part is described by its spot {x, z, bottomY} (bottomY is the height of its lowest point),
-// a footprint radius and a height. The solid things in the room are:
-//   - the floor (height 0),
-//   - the bench: a box from the floor up to BENCH_TOP_Y,
-//   - the force table top: a thin disc between TABLE_Y - TABLE_THICKNESS and TABLE_Y.
-// The table legs and the post are too thin to matter and are ignored.
+// what is it blocked by, and how does it fall
 import {
+  ROOM_BACK_Z,
+  ROOM_FRONT_Z,
+  ROOM_HALF_WIDTH,
   BENCH_DEPTH,
   BENCH_TOP_Y,
   BENCH_WIDTH,
@@ -69,12 +65,22 @@ export function moveWithCollision(from, wanted, radius, height) {
   return from;
 }
 
-/** A drag step: the part cannot sink into a surface, and cannot pass through a solid. */
+/** Keeps a part inside the four walls of the room. */
+export function keepInRoom(spot, radius) {
+  return {
+    x: Math.min(Math.max(spot.x, -ROOM_HALF_WIDTH + radius), ROOM_HALF_WIDTH - radius),
+    z: Math.min(Math.max(spot.z, ROOM_FRONT_Z + radius), ROOM_BACK_Z - radius),
+    bottomY: spot.bottomY,
+  };
+}
+
+/** A drag step: the part cannot sink into a surface, cannot pass through a solid, and stays in the room. */
 export function resolveDrag(from, wanted, radius, height) {
   // Judge the support from the higher of the old and the wanted height, so pulling a part
   // down into a surface holds it on that surface instead of letting it sink.
   const support = restingHeight(wanted.x, wanted.z, Math.max(from.bottomY, wanted.bottomY));
-  const raised = { x: wanted.x, z: wanted.z, bottomY: Math.max(wanted.bottomY, support) };
+  const inside = keepInRoom(wanted, radius);
+  const raised = { x: inside.x, z: inside.z, bottomY: Math.max(wanted.bottomY, support) };
   return moveWithCollision(from, raised, radius, height);
 }
 

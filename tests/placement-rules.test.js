@@ -14,12 +14,15 @@ import {
   BENCH_TOP_Y,
   BENCH_WIDTH,
   TABLE_RADIUS,
+  TABLE_THICKNESS,
   TABLE_X,
   TABLE_Y,
   TABLE_Z,
 } from '../src/table-constants.js';
 
 const MASS = { radius: 0.065, height: 0.175 }; // the 200 g mass
+// A lift (above the bench) that pushes the top of the mass 5 cm into the table slab.
+const INTO_SLAB = TABLE_Y - TABLE_THICKNESS - MASS.height + 0.05 - BENCH_TOP_Y;
 const FAR_X = TABLE_X + BENCH_WIDTH; // well outside the bench
 const BENCH_SPOT_X = TABLE_X - 0.95;
 const BENCH_SPOT_Z = TABLE_Z + 0.55;
@@ -50,8 +53,8 @@ test('a mass on the bench can slide under the table top', () => {
 });
 
 test('a mass held at bench height cannot go up through the table top', () => {
-  // Its top (bottom + 0.175) would reach the table slab, so lift it higher first.
-  assert.equal(isBlocked(TABLE_X, TABLE_Z, BENCH_TOP_Y + 0.15, MASS.radius, MASS.height), true);
+  // Its top would reach the table slab, so lift it higher first.
+  assert.equal(isBlocked(TABLE_X, TABLE_Z, BENCH_TOP_Y + INTO_SLAB, MASS.radius, MASS.height), true);
 });
 
 test('a mass lifted above the table top can pass over it', () => {
@@ -79,9 +82,9 @@ test('resolveDrag lifts a part that would sink into a surface', () => {
 });
 
 test('a mass pushed at the table rim at bench height is stopped by the table top', () => {
-  // Start on the bench, lifted 0.1 m. Its top would touch the table slab as it moves in.
-  const from = { x: TABLE_X + TABLE_RADIUS + MASS.radius + 0.05, z: TABLE_Z, bottomY: BENCH_TOP_Y + 0.15 };
-  const wanted = { x: TABLE_X, z: TABLE_Z, bottomY: BENCH_TOP_Y + 0.15 };
+  // Start beside the table, lifted so its top would touch the table slab as it moves in.
+  const from = { x: TABLE_X + TABLE_RADIUS + MASS.radius + 0.05, z: TABLE_Z, bottomY: BENCH_TOP_Y + INTO_SLAB };
+  const wanted = { x: TABLE_X, z: TABLE_Z, bottomY: BENCH_TOP_Y + INTO_SLAB };
   const spot = resolveDrag(from, wanted, MASS.radius, MASS.height);
   assert.ok(Math.hypot(spot.x - TABLE_X, spot.z - TABLE_Z) >= TABLE_RADIUS + MASS.radius - 1e-9);
 });
@@ -97,4 +100,13 @@ test('stepFall speeds up and then lands exactly on the rest height', () => {
   assert.equal(state.bottomY, BENCH_TOP_Y);
   assert.equal(state.speed, 0);
   assert.ok(frames > 10 && frames < 60);
+});
+
+test('a dragged part cannot leave the room', async () => {
+  const { keepInRoom } = await import('../src/logic/placement-rules.js');
+  const { ROOM_FRONT_Z, ROOM_HALF_WIDTH } = await import('../src/table-constants.js');
+  const spot = keepInRoom({ x: 9, z: -9, bottomY: 1 }, 0.1);
+  assert.equal(spot.x, ROOM_HALF_WIDTH - 0.1);
+  assert.equal(spot.z, ROOM_FRONT_Z + 0.1);
+  assert.equal(spot.bottomY, 1);
 });

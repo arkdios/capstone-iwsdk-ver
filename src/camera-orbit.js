@@ -6,7 +6,7 @@ import { createButton, createOverlay } from './page-overlay.js';
 const TURN_STEP = 0.15; // radians per press
 const ZOOM_STEP = 0.15; // metres per press
 const MIN_DISTANCE = 0.6;
-const MAX_DISTANCE = 3;
+const MAX_DISTANCE = 2.2; // keeps the camera inside the room
 const MIN_PITCH = 0.15; // lowest view, radians above the table
 const MAX_PITCH = 1.4; // highest view, almost straight down
 
@@ -24,8 +24,8 @@ export function setupCameraOrbit(world, container, target) {
   const camera = world.camera;
   const spot = new Vector3();
   let yaw = 0; // turn around the target
-  let pitch = 0.6; // height angle above the table
-  let distance = 1.7; // metres from the target
+  let pitch = 0.42; // height angle above the table
+  let distance = 1.9; // metres from the target
 
   function applyView() {
     const flat = distance * Math.cos(pitch);

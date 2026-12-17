@@ -7,10 +7,10 @@ export const TABLE_RADIUS = 0.6;
 export const TABLE_THICKNESS = 0.04;
 
 // The force table stands on three legs on a lab bench (lab slides, slide 18).
-export const BENCH_TOP_Y = 0.8; // height of the bench top
+export const BENCH_TOP_Y = 0.7; // height of the bench top
 export const BENCH_WIDTH = 2.4; // bench size, left to right
 export const BENCH_DEPTH = 1.9; // bench size, front to back
-export const TABLE_LEG_HEIGHT = 0.3; // from the bench top up to the table top
+export const TABLE_LEG_HEIGHT = 0.5; // from the bench top up to the table top (long legs: masses need room to drop)
 export const TABLE_Y = BENCH_TOP_Y + TABLE_LEG_HEIGHT; // height of the table top
 
 // Pulley size. The clamp grips the table rim. The wheel sticks out past the rim.
@@ -22,3 +22,13 @@ export const PULLEY_AXLE_UP = 0.12; // wheel centre, above the table top
 export const HOOK_RADIUS = TABLE_RADIUS + PULLEY_AXLE_OUT + PULLEY_WHEEL_RADIUS;
 export const HOOK_TOP_Y = TABLE_Y + PULLEY_AXLE_UP; // where the string leaves the wheel
 export const HANG_EYE_Y = TABLE_Y - 0.08; // height of the eye (the top) of a hanging mass
+
+// The centre ring lies flat on the table, so its middle is one wire radius above the surface.
+export const RING_REST_ABOVE_TABLE = 0.009;
+
+// The room around the lab. x runs left to right, z runs front to back. The user starts at z = 0
+// and looks toward negative z, so the front wall is the one at ROOM_FRONT_Z.
+export const ROOM_HALF_WIDTH = 3.4; // side walls stand at x = -3.4 and x = +3.4
+export const ROOM_FRONT_Z = -3.7;
+export const ROOM_BACK_Z = 2.5;
+export const ROOM_HEIGHT = 3.2;

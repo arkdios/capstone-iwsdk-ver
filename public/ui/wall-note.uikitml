@@ -1,0 +1,53 @@
+<!--
+  A controller note for the side and back walls. It only shows inside a VR session.
+  The code fills the title and the text (see src/guide-wall-system.js).
+-->
+<style>
+  .root {
+    flex-direction: column;
+    width: 800px;
+    padding: 30px;
+    gap: 14px;
+    border-radius: 24px;
+    border-width: 2px;
+    border-color: #3a3f47;
+    background-color: #1b1d22;
+  }
+
+  .eyebrow {
+    color: #f5d90a;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+  }
+
+  .title {
+    color: #fafaf7;
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 48px;
+  }
+
+  .lines {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .body {
+    color: #e6e8ec;
+    font-size: 28px;
+    font-weight: 500;
+    line-height: 38px;
+  }
+</style>
+<div class="root">
+  <span class="eyebrow">VR ONLY</span>
+  <span id="note-title" class="title">Title</span>
+  <div class="lines">
+    <span id="note-line-1" class="body">Line</span>
+    <span id="note-line-2" class="body">Line</span>
+    <span id="note-line-3" class="body">Line</span>
+    <span id="note-line-4" class="body">Line</span>
+    <span id="note-line-5" class="body">Line</span>
+  </div>
+</div>

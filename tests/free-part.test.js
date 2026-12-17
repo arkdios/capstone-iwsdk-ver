@@ -4,7 +4,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FreePart } from '../src/free-part.js';
-import { BENCH_TOP_Y, TABLE_RADIUS, TABLE_X, TABLE_Y, TABLE_Z } from '../src/table-constants.js';
+import { BENCH_TOP_Y, TABLE_RADIUS, TABLE_THICKNESS, TABLE_X, TABLE_Y, TABLE_Z } from '../src/table-constants.js';
+
+// A lift (above the bench) that pushes the top of a 200 g mass 5 cm into the table slab.
+const INTO_SLAB = TABLE_Y - TABLE_THICKNESS - 0.175 + 0.05 - BENCH_TOP_Y;
 
 const FRAME = 1 / 60;
 
@@ -104,10 +107,10 @@ test('a part let go over the table top lands on the table top', () => {
 
 test('a part dragged low into the table rim is stopped outside the rim', () => {
   const { part, drag } = makeMass({
-    startSpot: { x: TABLE_X + TABLE_RADIUS + 0.2, y: BENCH_TOP_Y + 0.175 + 0.15, z: TABLE_Z },
+    startSpot: { x: TABLE_X + TABLE_RADIUS + 0.2, y: BENCH_TOP_Y + 0.175 + INTO_SLAB, z: TABLE_Z },
   });
   part.grab();
-  drag.target = { x: TABLE_X, y: BENCH_TOP_Y + 0.175 + 0.15, z: TABLE_Z };
+  drag.target = { x: TABLE_X, y: BENCH_TOP_Y + 0.175 + INTO_SLAB, z: TABLE_Z };
   part.update(FRAME, true, false);
   const distance = Math.hypot(part.object.position.x - TABLE_X, part.object.position.z - TABLE_Z);
   assert.ok(distance >= TABLE_RADIUS + 0.065 - 1e-9);
