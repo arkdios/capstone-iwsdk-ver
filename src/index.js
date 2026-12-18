@@ -6,11 +6,9 @@
  */
 import { World } from '@iwsdk/core';
 import projectOptions from 'virtual:iwsdk-project';
-import { PanelSystem } from './panel.js';
 import { setupLab } from './lab-setup.js';
 import { RobotSystem } from './robot.js';
 World.create(document.getElementById('scene-container'), projectOptions).then((world) => {
     world.registerSystem(RobotSystem);
-    world.registerSystem(PanelSystem);
     setupLab(world);
 });

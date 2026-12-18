@@ -1,7 +1,7 @@
 // pulley-system.js
 // The clamp pulleys. Drag one along the table rim. It snaps to one of 72 slots (every 5 degrees),
 // and the wheel angle comes from the slot, so the wheel cannot spin. A case uses two or three
-// pulleys. The unused one is hidden.
+// pulleys. The unused one is hidden. In VR a hand grabs a pulley instead of the mouse (vr-grab.js).
 import { Pressed, RayInteractable, createSystem } from '@iwsdk/core';
 import { buildClampPulley } from './lab-assets/clamp-pulley-asset.js';
 import { labState } from './lab-state.js';
@@ -11,6 +11,7 @@ import { START_ANGLES_DEG, isSlotFree } from './logic/pulley-layout.js';
 import { angleToSlot, pointToAngleDeg, slotToPoint, slotToYaw } from './logic/slot-math.js';
 import { TABLE_RADIUS, TABLE_X, TABLE_Y, TABLE_Z } from './table-constants.js';
 import { createTablePointer } from './table-pointer.js';
+import { PartGrab } from './vr-grab.js';
 
 const PULLEY_COUNT = 3;
 
@@ -26,7 +27,8 @@ export class PulleySystem extends createSystem({
       const object = buildClampPulley();
       object.userData.pulleyIndex = index;
       const entity = this.world.createTransformEntity(object).addComponent(RayInteractable);
-      labState.pulleys.push({ index, object, entity, slot: angleToSlot(START_ANGLES_DEG[index]), active: false, masses: [] });
+      const grab = new PartGrab(this.world, object); // built before the pulley turns, so it fits the pulley's own shape
+      labState.pulleys.push({ index, object, entity, grab, slot: angleToSlot(START_ANGLES_DEG[index]), active: false, masses: [] });
     }
     labState.caseListeners.push((caseId) => this.showCase(caseId));
     labState.resetCallbacks.push(() => this.resetSlots());
@@ -34,7 +36,7 @@ export class PulleySystem extends createSystem({
     this.resetSlots();
 
     this.queries.pressed.subscribe('qualify', (entity) => {
-      // In a headset the grab system moves the part, not the mouse.
+      // In VR a hand grab (vr-grab.js) moves the part, not the mouse.
       if (this.world.session !== undefined || entity.object3D?.userData.kind !== 'pulley') return;
       const record = labState.pulleys[entity.object3D.userData.pulleyIndex];
       if (record?.active && claimPress()) this.dragged = record; // only a fresh press picks a part up
@@ -52,6 +54,7 @@ export class PulleySystem extends createSystem({
       const pickable = record.entity.hasComponent(RayInteractable);
       if (record.active && !pickable) record.entity.addComponent(RayInteractable);
       if (!record.active && pickable) record.entity.removeComponent(RayInteractable);
+      record.grab.setAllowed(record.active);
     }
     this.dragged = null;
   }
@@ -64,19 +67,31 @@ export class PulleySystem extends createSystem({
     }
   }
 
-  // Runs every frame. While dragging, follow the mouse around the rim.
+  // Runs every frame. A pulley held by the mouse or a VR hand follows it around the rim.
   update() {
     advanceFrame(); // this is the first system, so it counts the frames for the press rules
-    if (this.dragged === null) return;
-    if (!isLeftButtonDown()) {
-      this.dragged = null;
-      return;
+    if (this.dragged !== null && !isLeftButtonDown()) this.dragged = null;
+    if (this.dragged !== null) {
+      const hit = this.pointer.read();
+      if (hit !== null) this.slideTo(this.dragged, hit.x, hit.z);
     }
-    const hit = this.pointer.read();
-    if (hit === null) return;
-    const slot = angleToSlot(pointToAngleDeg(hit.x, hit.z, TABLE_X, TABLE_Z));
-    const others = labState.pulleys.filter((p) => p.active && p !== this.dragged).map((p) => p.slot);
-    if (slot !== this.dragged.slot && isSlotFree(slot, others)) this.moveToSlot(this.dragged, slot);
+    for (const record of labState.pulleys) {
+      if (!record.active) continue;
+      record.grab.poll();
+      if (record.grab.isHeld()) {
+        const target = record.grab.targetPosition();
+        this.slideTo(record, target.x, target.z);
+      } else {
+        record.grab.park();
+      }
+    }
+  }
+
+  // Moves a pulley to the slot nearest the spot, unless another pulley is too close to it.
+  slideTo(record, x, z) {
+    const slot = angleToSlot(pointToAngleDeg(x, z, TABLE_X, TABLE_Z));
+    const others = labState.pulleys.filter((p) => p.active && p !== record).map((p) => p.slot);
+    if (slot !== record.slot && isSlotFree(slot, others)) this.moveToSlot(record, slot);
   }
 
   moveToSlot(record, slot) {

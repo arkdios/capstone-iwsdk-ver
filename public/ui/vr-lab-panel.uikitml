@@ -1,0 +1,131 @@
+<!--
+  The lab controls inside VR, on a stand left of the bench (src/vr-lab-panel.js fills it and shows it
+  only in VR). On a desktop the page HUD does the same job. Sizes are centimetres times the panel scale
+  in the scene file (0.17): 640 wide makes a panel about 1.1 m wide.
+  The text keeps to plain ASCII and the degree sign. Buttons are big so a controller ray hits them easily.
+  Font: Montserrat, one of the fonts IWSDK bundles (@pmndrs/msdfonts), so no font file is added here.
+  (Comments are not allowed inside the style block.)
+-->
+<style>
+  .root {
+    font-family: montserrat;
+    flex-direction: column;
+    width: 640px;
+    padding-x: 28px;
+    padding-y: 24px;
+    gap: 10px;
+    border-radius: 24px;
+    border-width: 2px;
+    border-color: #3a3f47;
+    background-color: #1b1d22;
+  }
+
+  .eyebrow {
+    color: #7dd3fc;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+  }
+
+  .title {
+    color: #fafaf7;
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 36px;
+  }
+
+  .step {
+    color: #fafaf7;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 30px;
+  }
+
+  .check {
+    color: #e6e8ec;
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  .muted {
+    color: #c9ccd3;
+    font-size: 20px;
+    line-height: 26px;
+  }
+
+  .answer {
+    color: #e6e8ec;
+    font-size: 20px;
+    line-height: 26px;
+  }
+
+  .row {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .lines {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .divider {
+    height: 2px;
+    background-color: #3a3f47;
+  }
+
+  .label {
+    color: #fafaf7;
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .case-button {
+    width: 90px;
+    height: 64px;
+  }
+
+  .action-button {
+    height: 64px;
+  }
+
+  .button-label {
+    font-size: 24px;
+  }
+</style>
+<div class="root">
+  <span class="eyebrow">LAB CONTROLS</span>
+  <span id="vr-case" class="title">Case A</span>
+  <div class="row">
+    <span class="label">Case</span>
+    <Button id="vr-case-a" class="case-button" variant="secondary"><ButtonLabel class="button-label">A</ButtonLabel></Button>
+    <Button id="vr-case-b" class="case-button" variant="secondary"><ButtonLabel class="button-label">B</ButtonLabel></Button>
+    <Button id="vr-case-c" class="case-button" variant="secondary"><ButtonLabel class="button-label">C</ButtonLabel></Button>
+    <Button id="vr-case-d" class="case-button" variant="secondary"><ButtonLabel class="button-label">D</ButtonLabel></Button>
+  </div>
+  <span id="vr-step" class="step">Loading the lab...</span>
+  <div class="lines">
+    <span id="vr-check-1" class="check">-</span>
+    <span id="vr-check-2" class="check">-</span>
+    <span id="vr-check-3" class="check">-</span>
+    <span id="vr-check-4" class="check">-</span>
+    <span id="vr-check-5" class="check">-</span>
+  </div>
+  <span id="vr-ready" class="muted">Record turns on when every line has a tick.</span>
+  <div class="row">
+    <Button id="vr-record" class="action-button" variant="primary"><ButtonLabel class="button-label">Record</ButtonLabel></Button>
+    <Button id="vr-reset" class="action-button" variant="secondary"><ButtonLabel class="button-label">Reset parts</ButtonLabel></Button>
+    <Button id="vr-exit" class="action-button" variant="secondary"><ButtonLabel class="button-label">Exit VR</ButtonLabel></Button>
+  </div>
+  <span id="vr-saved" class="muted">Recorded: none yet</span>
+  <div class="divider"></div>
+  <div class="row">
+    <span class="label">Help</span>
+    <Button id="vr-ask-next" class="action-button" variant="primary"><ButtonLabel class="button-label">What next?</ButtonLabel></Button>
+    <Button id="vr-ask-why" class="action-button" variant="secondary"><ButtonLabel class="button-label">Why?</ButtonLabel></Button>
+  </div>
+  <span id="vr-help-guide" class="answer" style="display: none">-</span>
+  <span id="vr-help-ai" class="answer" style="display: none">-</span>
+  <span id="vr-ai-status" class="muted">AI assistant: checking...</span>
+</div>

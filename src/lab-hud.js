@@ -2,8 +2,9 @@
 // The page HUD on top of the 3D view:
 // - top left: the case buttons, what the case needs, the step the student is on with its checks,
 //   and the Record, Data and Finish buttons
-// - top right, under the view arrows: Reset parts and Enter VR
-// - inside VR (emulator on a desktop): only an Exit VR button
+// - top right, under the view arrows: Reset parts and Enter VR, and the spring scale reading
+//   (the scale itself is hard to read on a screen; in VR the student leans in, so there is no box there)
+// - inside VR: only an Exit VR button (the lab controls are on the VR panel, vr-lab-panel.js)
 // - under those: frames per second
 // It also opens the start screen, and the finish screen once all four cases are recorded.
 import { VisibilityState } from '@iwsdk/core';
@@ -11,36 +12,14 @@ import { renderDataSheet } from './data-sheet.js';
 import { showFinishScreen } from './finish-screen.js';
 import { currentCase, labState, resetParts, selectCase } from './lab-state.js';
 import { checkLabel } from './logic/check-labels.js';
+import { caseSummary, readyText, savedRecordText, savedText, scaleBoxText, stepText } from './logic/hud-text.js';
 import { LAB5_CASES } from './logic/lab5-cases.js';
-import { STAGES, stageTitle } from './logic/lab5-steps.js';
+import { scaleAngleDeg, scaleForceN } from './lab-reading.js';
 import { clearRecords, loadSavedRecords, recordMeasurement, recordedCases } from './measurement-recorder.js';
 import { createButton, createElement, createOverlay } from './page-overlay.js';
 import { showStartScreen } from './start-screen.js';
 
 const MAX_CHECK_LINES = 6; // failed checks first, so what to fix is always on screen
-
-// "Case A: 30° 200 g, 120° 200 g" for the case that is set up.
-function caseSummary() {
-  const loads = currentCase().loads.map((load) => `${load.angleDeg}° ${Math.round(load.massKg * 1000)} g`);
-  return `Case ${labState.caseId}: ${loads.join(', ')}`;
-}
-
-// "Step 2 of 4: Pull the spring scale", or "Case saved" when the case has a record.
-function stepText(stage) {
-  if (stage === 'done') return 'Case saved. Pick the next case, or record again.';
-  return `Step ${STAGES.indexOf(stage) + 1} of 4: ${stageTitle(stage)}`;
-}
-
-// The line under the checks: what Record would save, or what it waits for.
-function readyText(monitor) {
-  if (monitor.ready) {
-    const { scaleReadingN, scaleAngleDeg } = monitor.reading;
-    const kept = `${scaleReadingN.toFixed(2)} N at ${Math.round(scaleAngleDeg)}°`;
-    if (monitor.balancedNow) return `Balanced: ${kept}. Press Record.`;
-    return `Balanced reading kept: ${kept}. You can let go of the scale. Press Record.`;
-  }
-  return monitor.stage === 'done' ? '' : 'Record turns on when every line has a tick.';
-}
 
 // Starts VR when the browser can. On a desktop the page injects the IWER emulator, so this works there too.
 async function enterVR(world, note) {
@@ -111,12 +90,11 @@ export function setupLabHud(world, help) {
       button.classList.toggle('selected', id === labState.caseId);
       button.setAttribute('aria-pressed', String(id === labState.caseId));
     }
-    summary.textContent = caseSummary();
+    summary.textContent = caseSummary(currentCase());
   }
 
   function refreshSaved() {
-    const done = recordedCases();
-    saved.textContent = `Recorded: ${done.length ? done.join(', ') : 'none yet'} (of A, B, C, D)`;
+    saved.textContent = savedText(recordedCases(), LAB5_CASES.map((lab) => lab.id));
   }
 
   // Five times a second, from the lab monitor.
@@ -130,17 +108,29 @@ export function setupLabHud(world, help) {
     recordButton.disabled = !monitor.ready;
     ready.textContent = readyText(monitor);
     fps.textContent = `FPS: ${Math.round(monitor.perf.fps)}`;
+    showScale();
+  }
+
+  // The live pull, not the kept reading: it drops to 0 N when the student lets go of the scale.
+  function showScale() {
+    const text = scaleBoxText({ attached: labState.scaleConnected, forceN: scaleForceN(), angleDeg: scaleAngleDeg() });
+    scaleForce.textContent = text.force;
+    scaleDetail.textContent = text.detail;
   }
 
   let finishShown = false;
   function onRecord() {
-    const record = recordMeasurement();
+    recordMeasurement(); // onRecorded() shows it, here and on the VR panel alike
+  }
+
+  // A measurement was saved (by Record here or on the VR panel), or the records were cleared (null).
+  function onRecorded(record) {
     if (!record) return;
-    saved.textContent = `Saved Case ${record.caseId}: ${record.forceN.toFixed(2)} ± ${record.forceErrorN.toFixed(2)} N at ${record.angleDeg.toFixed(1)}°`;
+    saved.textContent = savedRecordText(record);
     setTimeout(refreshSaved, 2500);
     if (!finishShown && recordedCases().length === LAB5_CASES.length) {
       finishShown = true;
-      openFinish();
+      openFinish(); // opened in VR too: it waits on the page for when the student leaves VR
     }
   }
 
@@ -167,7 +157,11 @@ export function setupLabHud(world, help) {
     createButton('Enter VR', () => enterVR(world, vrNote)),
   );
   const fps = createElement('div', 'hud-muted', 'FPS: --');
-  actions.append(actionRow, vrNote, fps);
+  const scaleBox = createElement('div', 'hud-scale');
+  const scaleForce = createElement('div', 'hud-scale-force');
+  const scaleDetail = createElement('div', 'hud-muted');
+  scaleBox.append(createElement('div', 'hud-eyebrow', 'Spring scale'), scaleForce, scaleDetail);
+  actions.append(actionRow, vrNote, scaleBox, fps);
 
   // ---------- in VR: only Exit VR (the rest of the HUD hides) ----------
   const vrBox = createOverlay('right:12px;top:12px');
@@ -193,8 +187,10 @@ export function setupLabHud(world, help) {
 
   labState.monitorListeners.push(onMonitor);
   labState.caseListeners.push(refreshCase);
+  labState.recordListeners.push(onRecorded);
   loadSavedRecords();
   refreshCase();
   refreshSaved();
+  showScale();
   openStart();
 }

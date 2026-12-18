@@ -1,16 +1,22 @@
 // hud-style.js
 // One small stylesheet for every page box, button and screen on top of the 3D view, so they all
-// look the same. Dark boxes, light text, big buttons (44 px at least), one yellow accent.
+// look the same. Dark boxes, light text, big buttons (44 px at least), blue and green accents.
+// Palatino is a system font (Windows and macOS ship it), so no font file is bundled.
 const CSS = `
 :root {
   --hud-bg: rgba(17, 19, 23, 0.88);
   --hud-fg: #f3f4f6;
   --hud-muted: #b9bfc9;
   --hud-line: rgba(255, 255, 255, 0.16);
-  --hud-accent: #f5d90a;
+  --hud-accent: #7dd3fc;
+  --hud-blue: #1d4ed8;
+  --hud-blue-hover: #2563eb;
+  --hud-green: #15803d;
+  --hud-green-hover: #16a34a;
   --hud-ok: #4ade80;
   --hud-bad: #fca5a5;
-  --hud-font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --hud-family: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", P052, serif;
+  --hud-font: 16px/1.4 var(--hud-family);
 }
 .hud-box {
   position: fixed; z-index: 10; padding: 10px 12px; border-radius: 8px;
@@ -19,13 +25,16 @@ const CSS = `
 }
 .hud-btn {
   min-width: 44px; min-height: 44px; margin: 2px; padding: 0 14px; border: 0; border-radius: 6px;
-  background: #e6e8eb; color: #111318; font: 600 16px system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: #dbeafe; color: #0b1b3a; font: 700 16px var(--hud-family);
   cursor: pointer;
 }
-.hud-btn:hover:not(:disabled) { background: #ffffff; }
-.hud-btn:focus-visible { outline: 3px solid var(--hud-accent); outline-offset: 2px; }
+.hud-btn:hover:not(:disabled) { background: #bfdbfe; }
+.hud-btn:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
 .hud-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.hud-btn.primary, .hud-btn.selected { background: var(--hud-accent); }
+.hud-btn.primary { background: var(--hud-blue); color: #ffffff; }
+.hud-btn.primary:hover:not(:disabled) { background: var(--hud-blue-hover); }
+.hud-btn.selected { background: var(--hud-green); color: #ffffff; }
+.hud-btn.selected:hover:not(:disabled) { background: var(--hud-green-hover); }
 .hud-btn.quiet { background: transparent; color: var(--hud-fg); border: 1px solid var(--hud-line); }
 .hud-title { font-weight: 700; font-size: 17px; }
 .hud-muted { color: var(--hud-muted); font-size: 14px; }
@@ -51,6 +60,8 @@ const CSS = `
 .hud-table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; min-width: 520px; }
 .hud-table th, .hud-table td { text-align: left; padding: 5px 10px; border-bottom: 1px solid var(--hud-line); white-space: nowrap; }
 .hud-table th { color: var(--hud-muted); font-weight: 600; }
+.hud-scale { margin: 8px 0 4px; padding-top: 8px; border-top: 1px solid var(--hud-line); }
+.hud-scale-force { font-size: 32px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .hud-answer { max-height: 30vh; overflow-y: auto; margin: 6px 0; white-space: pre-wrap; }
 body.in-vr .hud-box:not(.vr-only) { display: none; }
 .hud-box.vr-only { display: none; z-index: 1000; } /* above the emulator's own panels (899, 999) */

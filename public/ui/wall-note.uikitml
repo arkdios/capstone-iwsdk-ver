@@ -1,9 +1,11 @@
 <!--
   A controller note for the side and back walls. It only shows inside a VR session.
   The code fills the title and the text (see src/guide-wall-system.js).
+  Font: Montserrat, one of the fonts IWSDK bundles (@pmndrs/msdfonts), so no font file is added here.
 -->
 <style>
   .root {
+    font-family: montserrat;
     flex-direction: column;
     width: 800px;
     padding: 30px;
@@ -15,7 +17,7 @@
   }
 
   .eyebrow {
-    color: #f5d90a;
+    color: #7dd3fc;
     font-size: 20px;
     font-weight: 700;
     letter-spacing: 1.4px;

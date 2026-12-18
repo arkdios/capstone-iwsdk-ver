@@ -3,6 +3,7 @@
 // It is tied to the centre ring by a string that cannot stretch. The scale cannot be pulled
 // farther than the string and the spring allow, and its reading comes from the spring pull
 // (maths in logic/ring-physics.js). Hold Shift while dragging to lift it up and down.
+// In VR a hand grabs it instead (vr-grab.js), and the hand sets the height.
 import { Pressed, RayInteractable, createSystem } from '@iwsdk/core';
 import { FreePart } from './free-part.js';
 import { buildSpringScale } from './lab-assets/spring-scale-asset.js';
@@ -12,6 +13,7 @@ import { moveWithCollision } from './logic/placement-rules.js';
 import { limitScaleHand, pullInScale } from './logic/ring-physics.js';
 import { createPartDrag } from './part-drag.js';
 import { isShiftDown } from './shift-key.js';
+import { PartGrab } from './vr-grab.js';
 import { BENCH_TOP_Y, TABLE_X, TABLE_Y, TABLE_Z } from './table-constants.js';
 
 const SCALE_RADIUS = 0.08; // footprint around the hook tip, in metres
@@ -42,9 +44,10 @@ export class ScaleSystem extends createSystem({
       labState.scaleConnected = false;
     });
     this.world.createTransformEntity(this.scale).addComponent(RayInteractable);
+    this.grab = new PartGrab(this.world, this.scale);
 
     this.queries.pressed.subscribe('qualify', (entity) => {
-      // In a headset the grab system moves the part, not the mouse.
+      // In VR a hand grab (vr-grab.js) moves the part, not the mouse.
       if (this.world.session !== undefined || entity.object3D?.userData.kind !== 'scale') return;
       if (!claimPress()) return; // only a fresh press picks a part up
       this.part.grab();
@@ -57,15 +60,21 @@ export class ScaleSystem extends createSystem({
   }
 
   update(delta) {
-    this.part.update(delta, isLeftButtonDown(), isShiftDown());
-    const ring = labState.ring.position;
-    if (this.part.state !== 'held') {
-      if (labState.scaleConnected) this.dragInLooseScale(ring, delta);
-      return;
+    const { grab, part } = this;
+    if (grab.poll() === 'start') {
+      part.grab(grab.drag);
+      labState.scaleConnected = true; // the hook clips onto the loop of the third string
     }
-    // The rod can only slide out so far: keep the hand inside that reach.
-    const reach = limitScaleHand({ x: ring.x, z: ring.z }, this.scale.position);
-    if (reach !== this.scale.position) this.scale.position.set(reach.x, reach.y, reach.z);
+    part.update(delta, part.isHeldBy(grab.drag) ? grab.isHeld() : isLeftButtonDown(), isShiftDown());
+    const ring = labState.ring.position;
+    if (part.state !== 'held') {
+      if (labState.scaleConnected) this.dragInLooseScale(ring, delta);
+    } else {
+      // The rod can only slide out so far: keep the hand inside that reach.
+      const reach = limitScaleHand({ x: ring.x, z: ring.z }, this.scale.position);
+      if (reach !== this.scale.position) this.scale.position.set(reach.x, reach.y, reach.z);
+    }
+    if (!grab.isHeld()) grab.park();
   }
 
   // Nobody holds the scale and its string is tight: the string drags it toward the ring.

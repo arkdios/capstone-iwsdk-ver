@@ -21,6 +21,16 @@ export const LAB_GUIDE_PAGES = [
       'Case A to D (top left) sets up a case. Reset parts puts every part back.',
   },
   {
+    step: 'CONTROLS (VR)',
+    title: 'Controllers and hands',
+    body:
+      'Put your hand on a part and squeeze the grip button, or point at it and hold the trigger. ' +
+      'With hand tracking, pinch.\n' +
+      'The part follows your hand. Let go to drop it.\n' +
+      'The lab panel left of the bench has the case buttons, Record, Reset parts, Help and Exit VR.\n' +
+      'Left thumbstick: walk. Right thumbstick: turn.',
+  },
+  {
     step: 'EQUIPMENT 1 OF 4',
     title: 'The force table',
     body:
@@ -68,7 +78,7 @@ export const LAB_GUIDE_PAGES = [
     step: 'CASE A, STEP 1',
     title: 'Set the pulleys',
     body:
-      'Press Case A (top left).\n' +
+      'Press Case A (top left on the page, or on the lab panel in VR).\n' +
       'Drag pulley 1 to 30° and pulley 2 to 120°. Read the angle on the marks of the table.',
   },
   {
@@ -83,8 +93,7 @@ export const LAB_GUIDE_PAGES = [
     step: 'CASE A, STEP 3',
     title: 'Pull with the spring scale',
     body:
-      'Press and hold the left button on the spring scale and drag it. Its hook clips onto the third ' +
-      'string, and it lifts to table height.\n' +
+      'Drag the spring scale, or grab it in VR. Its hook clips onto the third string.\n' +
       'Pull it away from the table, on the side opposite to where the ring slid.\n' +
       'The string cannot stretch. Once it is tight, more pulling stretches the spring and the ' +
       'tab moves. Keep going until the ring sits around the post.',
@@ -93,8 +102,8 @@ export const LAB_GUIDE_PAGES = [
     step: 'CASE A, STEP 4',
     title: 'Read and record',
     body:
-      'When the ring is centred on the post, read the scale to the nearest mark. Write the force ' +
-      'and the angle in Table 1.\n' +
+      'When the ring is centred on the post, read the scale to the nearest mark and press Record. ' +
+      'Record saves the force and the angle for Table 1. On the page, the Spring scale box shows the reading too.\n' +
       'The ring may move a little, and the tab may too. That is normal.\n' +
       'Then do Cases B, C and D the same way.',
   },
@@ -112,11 +121,12 @@ export const LAB_GUIDE_PAGES = [
 // Notes for the side and back walls. They only show inside a VR session.
 export const WALL_NOTES = {
   left: {
-    title: 'Controllers: pointing',
+    title: 'Controllers: grabbing',
     body:
-      'Point a controller at the guide on the front wall. A beam shows where you point.\n' +
-      'Pull the trigger (index finger) to press Next or Prev.\n' +
-      'Moving the lab parts in VR is not finished in this build. Use the desktop version for the lab work.',
+      'Put your hand on a part and squeeze the grip button. From farther away, point at it and hold the trigger.\n' +
+      'The part follows your hand, but only where the lab allows: pulleys stay on the rim, and strings do not stretch.\n' +
+      'Let go to drop it. A mass dropped next to a pulley hook hangs on that string.\n' +
+      'To press a panel button, point at it and pull the trigger.',
   },
   right: {
     title: 'Controllers: moving',
@@ -130,9 +140,8 @@ export const WALL_NOTES = {
     title: 'Hands and leaving',
     body:
       'Hand tracking: put the controllers down and show your hands. They appear as blue gloves. ' +
-      'Pinch your thumb and index finger to press, like the trigger.\n' +
-      'To leave VR, press Exit to Browser on the panel by the front wall, or use the Meta button ' +
-      'on your controller.',
+      'Pinch your thumb and index finger to grab or to press, like the grip and the trigger.\n' +
+      'To leave VR, press Exit VR on the lab panel left of the bench, or use the Meta button on your controller.',
   },
 };
 

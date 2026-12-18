@@ -47,6 +47,7 @@ Desktop:
 | Move a mass | Drag it. Drop it near a pulley hook and it snaps on and hangs. Drag a hanging mass to take it off. |
 | Use the spring scale | Drag it. The first time, its hook clips onto the third string. Let go and the string drags it back in. |
 | Lift a part | Hold **Shift** while dragging. |
+| Read the scale | The **Spring scale** box, top right, shows the pull (N) and the string angle. |
 | Save a measurement | **Record** turns on when every line of the step box has a tick. |
 | See or export the data | **Data**: Copy for Excel, Download CSV, Download full log. |
 | End | **Finish**. It also opens by itself when all four cases are recorded. |
@@ -56,9 +57,19 @@ Desktop:
 | Turn or zoom the view | Arrow keys, mouse wheel, or the buttons at the top right. |
 | Read the guide | **Prev** and **Next** on the front wall panel. |
 
-Headset (untested): blue-gloved hands replace the controller models. Thumbsticks move you. The
-walls stop you. The side and back wall panels explain the controls and only show in VR. Moving
-the lab parts in VR is **not built yet**. Only the guide buttons work with the controller ray.
+Headset (tested in the emulator only, not on a Quest yet):
+
+| Action | How |
+|---|---|
+| Pick up a part | Put your hand on it and squeeze the grip button, or pinch with hand tracking. From farther away, point at it and hold the trigger. |
+| Move it | It follows your hand under the same rules as the mouse: pulleys stay on the rim and 10° apart, strings do not stretch, parts do not go through the table. |
+| Drop it | Let go. A mass let go near a pulley hook hangs on that string. |
+| Case, Record, Reset parts, help, Exit VR | The lab panel left of the bench. Point and pull the trigger. |
+| Read the scale | Lean in and read its tab. There is no reading box in VR. |
+| Walk, turn | Left thumbstick walks. Right thumbstick turns. The walls stop you. |
+
+Blue-gloved hands replace the controller models. The side and back wall panels explain the
+controls and only show in VR.
 
 ## The lab
 
@@ -114,11 +125,14 @@ src/
   index.js                    starts the world
   lab-setup.js                builds the room, bench and parts, registers the systems in order
   lab-state.js                shared state (case, parts, monitor, records, events)
-  pulley-system.js, mass-system.js, scale-system.js, ring-system.js   the parts and their mouse use
+  pulley-system.js, mass-system.js, scale-system.js, ring-system.js   the parts, moved by mouse or VR hand
+  vr-grab.js                  VR grabbing: invisible boxes around a part that IWSDK's grab system moves
+  vr-lab-panel.js             the lab panel inside VR (case, step, checks, Record, Reset, help, Exit VR)
+  panel-press.js, panel-buttons.js   3D panel buttons: press on trigger release, blue and green colours
   string-system.js            draws strings, hanging masses and the scale rod
   lab-monitor-system.js       runs the judge 5 times a second (after the parts move)
   lab-reading.js              turns the scene into the judge's reading and the backend's lab state
-  lab-hud.js                  case, step, Record, Data, Finish, Reset parts, Enter VR
+  lab-hud.js                  case, step, Record, Data, Finish, Reset parts, Enter VR, scale reading
   help-panel.js               the two help questions, rule-based guide and AI assistant
   start-screen.js, finish-screen.js, data-sheet.js, measurement-recorder.js
   hud-style.js, page-overlay.js   the look of the page HUD
@@ -129,7 +143,7 @@ src/
   assistant/                  backend address, request builder, client, health check
 backend/                      John's FastAPI RAG backend, adapted (see backend/README.md)
 public/ui/                    the 3D panels (UIKitML)
-public/scenes/                scene file: lights, welcome panel, the panel nodes
+public/scenes/                scene file: lights, the VR lab panel, the guide and wall notes
 server/mock-backend-server.mjs  fake backend (port 8001), for tests without Python
 tests/                        node --test files (backend/tests: pytest)
 .github/workflows/            deploy-pages.yml (GitHub Pages)
@@ -144,7 +158,10 @@ For checks in the browser console, `window.__lab` is the shared state (`.pulleys
   They do not collide with each other or with the pulleys.
 - The scale is already calibrated (0 N with no pull). The lab's calibration step is skipped, so
   the web steps start at "set pulleys and masses".
-- Headset use, hand grabbing and locomotion have not been run on a Quest. Parts cannot be moved in VR.
+- Headset use, hand grabbing and locomotion have not been run on a Quest. VR grabbing was checked
+  in the IWER emulator only (controllers, not hand tracking).
+- The page font is Palatino Linotype, which Windows and macOS ship. Other systems get the nearest
+  serif. The 3D panels use Montserrat, which IWSDK bundles.
 - The emulator room and the controller and glove models load from a public CDN (jsDelivr), so
   VR needs internet.
 

@@ -24,7 +24,7 @@ export default defineAssets({
         name: 'Robot',
         priority: 'lazy',
     },
-    'welcome-panel': uikitml('welcome.uikitml', 'Welcome Panel'),
+    'vr-lab-panel': uikitml('vr-lab-panel.uikitml', 'VR Lab Panel'),
     'lab-guide': uikitml('lab-guide.uikitml', 'Lab Guide'),
     'wall-note': uikitml('wall-note.uikitml', 'Wall Note'),
     'label-grab': uikitml('label-grab.uikitml', 'Grab Label'),

@@ -5,6 +5,8 @@
 // The controller notes only show inside a VR session.
 import { VisibilityState, createSystem } from '@iwsdk/core';
 import { LAB_GUIDE_PAGES, WALL_NOTES, clampPage } from './logic/guide-pages.js';
+import { paintButton } from './panel-buttons.js';
+import { onPanelPress } from './panel-press.js';
 
 const GUIDE_LINES = 6; // paragraph slots on the guide panel
 const NOTE_LINES = 5; // paragraph slots on a wall note
@@ -49,14 +51,11 @@ export class GuideWallSystem extends createSystem({}) {
     const prev = panel.getElementById('guide-prev');
     const next = panel.getElementById('guide-next');
     this.buttons = { prev, next }; // kept so a browser check can find them
-    const goPrev = () => this.showPage(this.page - 1);
-    const goNext = () => this.showPage(this.page + 1);
-    prev?.addEventListener('click', goPrev);
-    next?.addEventListener('click', goNext);
-    this.cleanupFuncs.push(() => {
-      prev?.removeEventListener('click', goPrev);
-      next?.removeEventListener('click', goNext);
-    });
+    paintButton(prev, 'blue');
+    paintButton(next, 'blue');
+    // Pressed however long the trigger is held (panel-press.js).
+    if (prev) this.cleanupFuncs.push(onPanelPress(prev, () => this.showPage(this.page - 1)));
+    if (next) this.cleanupFuncs.push(onPanelPress(next, () => this.showPage(this.page + 1)));
     this.showPage(0);
   }
 

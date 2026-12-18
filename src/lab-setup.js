@@ -1,5 +1,5 @@
 // lab-setup.js
-// Builds the lab: the room, the bench, the force table, the parts and the page HUD.
+// Builds the lab: the room, the bench, the force table, the parts, the page HUD and the VR panel.
 // The order of the systems matters. They run in this order every frame:
 // pulleys, scale, masses, ring (the balance), strings (draws everything), then the lab monitor
 // (reads the final positions and runs the judge).
@@ -20,6 +20,7 @@ import { RingSystem } from './ring-system.js';
 import { RoomBoundsSystem } from './room-bounds-system.js';
 import { ScaleSystem } from './scale-system.js';
 import { StringSystem } from './string-system.js';
+import { setupVrLabPanel } from './vr-lab-panel.js';
 import { BENCH_TOP_Y, TABLE_X, TABLE_Y, TABLE_Z } from './table-constants.js';
 
 // The room. The floor takes the locomotion component, so a VR user can walk or teleport on it.
@@ -73,9 +74,11 @@ export function setupLab(world) {
   setupCameraOrbit(world, container, { x: TABLE_X, y: TABLE_Y, z: TABLE_Z });
   const help = setupHelpPanel(chooseBackend());
   setupLabHud(world, help);
+  const vrPanel = setupVrLabPanel(world, help); // the same controls inside VR
   applyBlueGloves(world);
   // For checks in the browser console: window.__lab.pulleys, .masses, .scaleState, .ringOffsetM, .camera
   labState.camera = world.camera; // lets a browser check project parts to screen positions
   labState.guide = world.getSystem(GuideWallSystem); // lets a browser check find the guide buttons
+  labState.vrPanel = vrPanel; // and the VR panel buttons
   window.__lab = labState;
 }

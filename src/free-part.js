@@ -2,6 +2,7 @@
 // A loose part (a mass or the spring scale) that you can pick up, move in 3D, and drop.
 // It cannot go through the bench or the table, and it falls when you let go.
 // The part's own system (mass or scale) creates one FreePart and calls update() every frame.
+// What moves it is a "drag": the mouse drag (part-drag.js) or, in VR, a hand grab (vr-grab.js).
 import { resolveDrag, restingHeight, stepFall } from './logic/placement-rules.js';
 
 const LANDED_TOLERANCE = 0.001; // metres
@@ -10,7 +11,7 @@ export class FreePart {
   /**
    * @param {object} options
    * @param {object} options.object The Object3D that moves.
-   * @param {object} options.drag A part drag from createPartDrag.
+   * @param {object} options.drag The mouse drag (createPartDrag), used when grab() gets no other drag.
    * @param {number} options.radius Footprint radius in metres, for collisions.
    * @param {number} options.height Height in metres, for collisions.
    * @param {number} options.bottomOffset How far the object origin is above the lowest point.
@@ -21,6 +22,7 @@ export class FreePart {
   constructor({ object, drag, radius, height, bottomOffset, startSpot, onRelease }) {
     this.object = object;
     this.drag = drag;
+    this.activeDrag = drag; // the drag that holds the part now
     this.radius = radius;
     this.height = height;
     this.bottomOffset = bottomOffset;
@@ -42,10 +44,19 @@ export class FreePart {
     this.object.position.set(spot.x, spot.bottomY + this.bottomOffset, spot.z);
   }
 
-  // Call when the mouse presses the part.
-  grab() {
+  /**
+   * Call when the mouse presses the part, or a VR hand grabs it.
+   * @param {object} [drag] What moves the part: { next(position, liftMode), end() }. Default: the mouse drag.
+   */
+  grab(drag = this.drag) {
     this.state = 'held';
-    this.drag.end();
+    this.activeDrag = drag;
+    drag.end();
+  }
+
+  /** True while this drag holds the part. */
+  isHeldBy(drag) {
+    return this.state === 'held' && this.activeDrag === drag;
   }
 
   // Puts the part back where it started.
@@ -57,7 +68,7 @@ export class FreePart {
 
   /**
    * @param {number} deltaSeconds Time since the last frame.
-   * @param {boolean} buttonDown True while the left mouse button is held.
+   * @param {boolean} buttonDown True while the drag that holds the part is still down (mouse button or hand).
    * @param {boolean} liftMode True while Shift is held.
    */
   update(deltaSeconds, buttonDown, liftMode) {
@@ -69,16 +80,16 @@ export class FreePart {
     }
   }
 
-  // Follows the mouse, without going through the bench or the table.
+  // Follows the drag, without going through the bench or the table.
   follow(liftMode) {
-    const target = this.drag.next(this.object.position, liftMode);
+    const target = this.activeDrag.next(this.object.position, liftMode);
     if (target === null) return;
     const wanted = { x: target.x, z: target.z, bottomY: target.y - this.bottomOffset };
     this.place(resolveDrag(this.bottomSpot(), wanted, this.radius, this.height));
   }
 
   release() {
-    this.drag.end();
+    this.activeDrag.end();
     this.speed = 0;
     this.state = this.onRelease?.(this) ? 'placed' : 'falling';
   }

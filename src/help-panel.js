@@ -6,6 +6,7 @@
 //    Its answer shows under the guide's line, with how long the search and the model took.
 // Asking again about the same problem goes one hint level up (1 to 3). Any change in the lab starts at 1
 // again, like the Unity HintLadder (report, Table 3).
+// The VR panel (vr-lab-panel.js) asks through ask() too, and shows the same answers through subscribe().
 import { askBackend } from './assistant/ask-backend.js';
 import { describeHealth, fetchHealth } from './assistant/backend-status.js';
 import { QUESTIONS, buildLabRequest } from './assistant/lab-request.js';
@@ -42,13 +43,17 @@ function stateKey(monitor) {
 /**
  * Builds the help box and starts watching the backend.
  * @param {{base: string, askUrl: string, healthUrl: string}} backend From resolveBackend().
- * @returns {{statusLine: HTMLElement, askCount: () => number}} statusLine is a second copy of the
- *   backend status, for the start screen. askCount counts the questions asked (for the finish screen).
+ * @returns {{statusLine: HTMLElement, askCount: () => number, ask: (questionType: string) => Promise<void>,
+ *   subscribe: (listener: (help: object) => void) => void}} statusLine is a second copy of the backend status,
+ *   for the start screen. askCount counts the questions asked (for the finish screen). ask() asks one question.
+ *   subscribe() calls the listener with { guide, ai, timing, aiOn, status, busy } whenever one of them changes.
  */
 export function setupHelpPanel(backend) {
   const ladder = createHintLadder();
   let requestCount = 0;
   let busy = false;
+  let aiOn = false;
+  const listeners = [];
 
   // Bottom right: the masses on the bench sit at the bottom left of the default view.
   const box = createOverlay('right:12px;bottom:12px;width:min(640px,calc(100vw - 24px));');
@@ -64,6 +69,18 @@ export function setupHelpPanel(backend) {
 
   const statusLine = createElement('p', 'hud-muted', 'AI assistant: checking...');
 
+  function tellListeners() {
+    const help = {
+      guide: guideLine.textContent,
+      ai: aiLine.textContent,
+      timing: timing.textContent,
+      aiOn,
+      status: statusLine.textContent,
+      busy,
+    };
+    listeners.forEach((listener) => listener(help));
+  }
+
   async function ask(questionType) {
     const monitor = labState.monitor;
     if (!monitor || busy) return;
@@ -74,6 +91,7 @@ export function setupHelpPanel(backend) {
     guideLine.textContent = `Lab guide (rule-based), hint ${level} of 3: ${ruleHint(monitor.stage, monitor.checks, level)}`;
     aiLine.textContent = 'AI assistant: thinking...';
     timing.textContent = '';
+    tellListeners();
     logEvent('help-asked', questionType, `hint level ${level}`);
     try {
       requestCount += 1;
@@ -97,6 +115,7 @@ export function setupHelpPanel(backend) {
     } finally {
       busy = false;
       buttons.forEach((button) => (button.disabled = false));
+      tellListeners();
     }
   }
 
@@ -113,13 +132,23 @@ export function setupHelpPanel(backend) {
 
   async function checkBackend() {
     const status = describeHealth(await fetchHealth(backend.healthUrl), backend.base);
+    aiOn = status.on;
     chip.textContent = status.on ? 'AI assistant on' : 'AI assistant off';
     chip.classList.toggle('on', status.on);
     chip.title = status.text;
     statusLine.textContent = status.text;
+    tellListeners();
   }
   checkBackend();
   setInterval(checkBackend, HEALTH_EVERY_MS);
 
-  return { statusLine, askCount: () => requestCount };
+  return {
+    statusLine,
+    askCount: () => requestCount,
+    ask,
+    subscribe(listener) {
+      listeners.push(listener);
+      tellListeners();
+    },
+  };
 }

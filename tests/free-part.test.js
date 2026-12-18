@@ -143,3 +143,26 @@ test('reset puts the part back at the start and clears the fall', () => {
   assert.equal(part.state, 'resting');
   assert.equal(part.object.position.x, TABLE_X - 0.95);
 });
+
+test('a VR hand can hold the part instead of the mouse, and the mouse drag is then left alone', () => {
+  const { part, drag } = makeMass();
+  const hand = fakeDrag();
+  part.grab(hand);
+  assert.equal(part.isHeldBy(hand), true);
+  assert.equal(part.isHeldBy(drag), false);
+  const start = part.object.position;
+  hand.target = { x: start.x, y: start.y + 0.2, z: start.z };
+  drag.target = { x: 99, y: 99, z: 99 }; // must be ignored while the hand holds the part
+  part.update(FRAME, true, false);
+  assert.ok(Math.abs(part.object.position.y - hand.target.y) < 1e-9, 'the part follows the hand');
+  assert.notEqual(part.object.position.x, 99);
+  part.update(FRAME, false, false); // the hand lets go
+  assert.equal(part.state, 'falling');
+  assert.equal(part.isHeldBy(hand), false);
+});
+
+test('grab() with no drag still uses the mouse drag', () => {
+  const { part, drag } = makeMass();
+  part.grab();
+  assert.equal(part.isHeldBy(drag), true);
+});
