@@ -18,11 +18,11 @@ function isValidReply(data) {
 }
 
 /**
- * @param {string} url Full address, for example http://localhost:8001/ask
+ * @param {string} url Full address, for example /rag/ask or http://127.0.0.1:8000/ask
  * @param {string} question The question text.
  * @param {number} timeoutMs Give up after this many milliseconds.
  * @param {object} extraFields The other request fields, for example from buildAskFields().
- * @returns {Promise<{ok: true, answer: string, retrievalMs: number, llmMs: number} | {ok: false, reason: string}>}
+ * @returns {Promise<{ok: true, answer: string, retrievalMs: number, llmMs: number} | {ok: false, reason: string, status?: number, detail?: string}>}
  */
 export async function askBackend(url, question, timeoutMs = 3000, extraFields = {}) {
   const controller = new AbortController();
@@ -35,7 +35,9 @@ export async function askBackend(url, question, timeoutMs = 3000, extraFields = 
       signal: controller.signal,
     });
     if (!response.ok) {
-      return { ok: false, reason: REASON_HTTP_ERROR };
+      // John's backend answers 503 with a short "detail" when it cannot reach the model.
+      const body = await response.json().catch(() => ({}));
+      return { ok: false, reason: REASON_HTTP_ERROR, status: response.status, detail: String(body?.detail ?? '') };
     }
     const data = await response.json();
     if (!isValidReply(data)) {

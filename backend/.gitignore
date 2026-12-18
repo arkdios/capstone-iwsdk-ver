@@ -1,0 +1,11 @@
+# Secrets: your OpenAI key lives here
+.env
+# Python virtual environment
+.venv/
+# Lab manual PDF and slides (course material, not ours to publish)
+data/
+# Search index built by index_lab_material.py
+chroma_db/
+# Python and pytest caches
+__pycache__/
+.pytest_cache/

@@ -36,6 +36,7 @@ export class ScaleSystem extends createSystem({
       startSpot: START_SPOT,
     });
     labState.scale = this.scale;
+    labState.scalePart = this.part;
     labState.resetCallbacks.push(() => {
       this.part.reset();
       labState.scaleConnected = false;

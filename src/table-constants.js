@@ -25,6 +25,12 @@ export const HANG_EYE_Y = TABLE_Y - 0.08; // height of the eye (the top) of a ha
 
 // The centre ring lies flat on the table, so its middle is one wire radius above the surface.
 export const RING_REST_ABOVE_TABLE = 0.009;
+export const CENTER_RING_RADIUS = 0.06; // from the ring centre to the middle of its wire
+export const CENTER_POST_RADIUS = 0.018; // the black post in the middle of the table
+
+// The ring goes around the post, so the post stops it: the ring centre can move at most this far
+// from the table centre before the inside of the wire touches the post (slide 18).
+export const RING_POST_PLAY = CENTER_RING_RADIUS - RING_REST_ABOVE_TABLE - CENTER_POST_RADIUS;
 
 // The room around the lab. x runs left to right, z runs front to back. The user starts at z = 0
 // and looks toward negative z, so the front wall is the one at ROOM_FRONT_Z.

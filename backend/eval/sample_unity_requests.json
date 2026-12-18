@@ -1,0 +1,56 @@
+
+{
+  "session_id": "test_session_001",
+  "request_id": 1,
+  "condition": "state_and_history",
+  "question_type": "what_next",
+  "question": "What should I do next?",
+  "t_ms": 12500,
+  "current_step": "step-2",
+  "previous_step": "step-1",
+  "previous_action": {
+    "t_ms": 12000,
+    "type": "grab",
+    "subject": "spring_scale",
+    "detail": ""
+  },
+  "held_object": "spring_scale",
+  "selected_object": "spring_scale",
+  "ring_position": {
+    "x": 0.02,
+    "y": 0.0,
+    "z": 0.0
+  },
+  "pulleys": [
+    {
+      "id": "pulley_1",
+      "object_position": {"x": 0.3, "y": 0.0, "z": 0.1},
+      "angle_deg": 45.0
+    }
+  ],
+  "masses": [
+    {
+      "id": "mass_1",
+      "object_position": {"x": 0.3, "y": -0.2, "z": 0.1},
+      "mass_value": 0.2
+    }
+  ],
+  "spring_scale": {
+    "id": "spring_scale",
+    "object_position": {"x": 0.1, "y": 0.0, "z": 0.0},
+    "reading_n": 2.5
+  },
+  "recent_events": [
+    {
+      "t_ms": 12000,
+      "type": "grab",
+      "subject": "spring_scale",
+      "detail": ""
+    }
+  ],
+  "perf": {
+    "fps": 72.0,
+    "frame_ms_avg": 13.9,
+    "frame_ms_max": 17.0
+  }
+}

@@ -17,7 +17,7 @@ import {
 } from '../src/logic/ring-physics.js';
 import { slotToPoint } from '../src/logic/slot-math.js';
 import { GRAVITY } from '../src/logic/placement-rules.js';
-import { TABLE_X, TABLE_Y, TABLE_Z } from '../src/table-constants.js';
+import { BENCH_TOP_Y, BENCH_WIDTH, TABLE_X, TABLE_Y, TABLE_Z } from '../src/table-constants.js';
 
 const CENTRE = { x: TABLE_X, z: TABLE_Z };
 const CASE_A = [
@@ -73,11 +73,11 @@ test('the hand cannot go farther than the rod allows, and then the scale shows 6
   assert.ok(SCALE_MAX_EXTENSION > 0);
 });
 
-test('without a scale the ring is pulled toward the masses and stops where the strings stop it', () => {
+test('without a scale the ring is pulled toward the masses and stops against the centre post', () => {
   const end = run(CENTRE, CASE_A, null, 4);
   const moved = Math.hypot(end.x - CENTRE.x, end.z - CENTRE.z);
-  assert.ok(moved > 0.1, `moved only ${moved}`);
-  assert.ok(moved <= RING_REACH + 1e-9);
+  assert.ok(moved > RING_REACH - 1e-3, `moved only ${moved}`); // the wire rests on the post
+  assert.ok(moved <= RING_REACH + 1e-9); // and never passes through it
   for (const arm of CASE_A) assert.ok(armHang(end, arm.slot) <= maxHang(arm.masses) + 1e-6);
   // The ring went toward the 75 degree line (between the two pulleys).
   const direction = Math.atan2(-(end.x - CENTRE.x), end.z - CENTRE.z) * (180 / Math.PI);
@@ -118,7 +118,12 @@ test('net force: one 200 g mass pulls 1.96 N toward its pulley', () => {
   assert.ok(fx < 0 && Math.abs(fz) < 1e-6);
 });
 
-test('constrainRing keeps the ring on the table', () => {
+test('the ring cannot pass through the centre post: its wire stops at the post', () => {
+  // Ring wire: 0.06 m to its middle, 0.009 m thick. Post: 0.018 m. So the centre moves 0.033 m at most.
+  assert.ok(Math.abs(RING_REACH - 0.033) < 1e-9);
+});
+
+test('constrainRing keeps the ring around the post', () => {
   const far = constrainRing({ x: 5, z: -1.2 }, []);
   assert.ok(Math.hypot(far.x - TABLE_X, far.z - TABLE_Z) <= RING_REACH + 1e-9);
 });
@@ -134,4 +139,22 @@ test('a scale nobody holds is dragged in until the string is loose again', () =>
 test('a loose scale stays where it is', () => {
   const hand = { x: 0.45, y: 0.7, z: -0.45 };
   assert.equal(pullInScale(CENTRE, hand, 1 / 60), hand);
+});
+
+test('a scale on the floor past the bench: the string bends over the bench edge, not through it', () => {
+  const hand = { x: TABLE_X + 1.5, y: 0.05, z: TABLE_Z }; // right of the bench, near the floor
+  const state = scaleStringState(CENTRE, hand);
+  assert.equal(state.route.corners.length, 2); // the table rim, then the bench edge
+  const edge = state.route.corners[1];
+  assert.ok(Math.abs(edge.x - (TABLE_X + BENCH_WIDTH / 2)) < 1e-9);
+  assert.ok(edge.y > BENCH_TOP_Y);
+  // No drawn piece of string dips below the bench top while it is over the bench.
+  for (const point of state.drawPoints) {
+    if (Math.abs(point.x - TABLE_X) < BENCH_WIDTH / 2 - 1e-6) assert.ok(point.y >= BENCH_TOP_Y, `point ${JSON.stringify(point)}`);
+  }
+});
+
+test('a scale on the bench top needs no bench corner', () => {
+  const hand = { x: TABLE_X + 0.95, y: BENCH_TOP_Y, z: TABLE_Z + 0.25 };
+  assert.equal(scaleStringState(CENTRE, hand).route.corners.length, 1);
 });

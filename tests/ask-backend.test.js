@@ -63,7 +63,17 @@ test('a server error gives reason http_error', async () => {
   const { server, url } = await startServer((req, res) => sendJson(res, 500, '{}'));
   const result = await askBackend(url, 'q', 1000);
   await stopServer(server);
-  assert.deepEqual(result, { ok: false, reason: 'http_error' });
+  assert.deepEqual(result, { ok: false, reason: 'http_error', status: 500, detail: '' });
+});
+
+test('a 503 passes the server detail through', async () => {
+  const body = JSON.stringify({ detail: 'OPENAI_API_KEY is not set in backend/.env' });
+  const { server, url } = await startServer((req, res) => sendJson(res, 503, body));
+  const result = await askBackend(url, 'q', 1000);
+  await stopServer(server);
+  assert.equal(result.reason, 'http_error');
+  assert.equal(result.status, 503);
+  assert.match(result.detail, /OPENAI_API_KEY/);
 });
 
 test('text that is not JSON gives reason bad_reply', async () => {

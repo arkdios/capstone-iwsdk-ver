@@ -67,21 +67,22 @@ export class StringSystem extends createSystem({}) {
     }
     const state = scaleStringState(ring, scale.position);
     labState.scaleState = state;
-    const route = state.route.rim === null ? [ringPoint, state.stringEnd] : [ringPoint, state.route.rim, state.stringEnd];
-    setStringPoints(this.scaleString, state.taut ? route : slackPoints(route, state.slack));
+    // drawPoints bends over the table rim and, when the scale is low past the bench, over the bench edge.
+    setStringPoints(this.scaleString, state.taut ? state.drawPoints : slackPoints(state.drawPoints, state.slack));
     setStringTension(this.scaleString, state.forceN);
 
     // The rod joins the end of the string to the hook of the scale when the spring is stretched.
+    const rodStart = state.rodStart ?? state.stringEnd;
     const slidOut = Math.hypot(
-      scale.position.x - state.stringEnd.x,
-      scale.position.y - state.stringEnd.y,
-      scale.position.z - state.stringEnd.z,
+      scale.position.x - rodStart.x,
+      scale.position.y - rodStart.y,
+      scale.position.z - rodStart.z,
     );
     this.rod.visible = state.taut && slidOut > ROD_VISIBLE_FROM;
-    if (this.rod.visible) placeScaleRod(this.rod, state.stringEnd, scale.position);
+    if (this.rod.visible) placeScaleRod(this.rod, rodStart, scale.position);
 
-    // The hook (the low x end of the scale model) faces where the string comes from.
-    const corner = state.route.rim ?? ringPoint;
+    // The hook (the low x end of the scale model) faces where the string comes from (its last bend).
+    const corner = state.route.corners[state.route.corners.length - 1] ?? ringPoint;
     scale.rotation.y = Math.atan2(corner.z - scale.position.z, -(corner.x - scale.position.x));
     setSpringScaleReading(scale, state.forceN);
   }

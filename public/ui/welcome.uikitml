@@ -1,4 +1,6 @@
 <!--
+  Shown only inside VR (src/panel.js), next to the bench. Outside VR the page HUD has the
+  Enter VR button instead.
   Panel, Button, ButtonIcon, and ButtonLabel come from the bundled Horizon kit.
   RectangleGoggles and LogIn are bundled Lucide icon components. The :dark
   styles apply because iwsdk.config.json prefers the dark color scheme.
@@ -62,8 +64,9 @@
   <div class="panel-content">
     <div class="eyebrow">PHYS 124/144  EXPERIMENT 5</div>
     <div class="heading">Force table lab</div>
-    <div class="body">Read the guide on the wall,</div>
-    <div class="body">then balance the ring.</div>
+    <div class="body">You are in VR. Look around the room.</div>
+    <div class="body">Parts move with the mouse only,</div>
+    <div class="body">so exit VR to do the lab.</div>
   </div>
   <Button id="xr-button" class="button">
     <ButtonIcon>
@@ -75,6 +78,6 @@
     <ButtonIcon>
       <LogIn></LogIn>
     </ButtonIcon>
-    <ButtonLabel class="button-label">Exit to Browser</ButtonLabel>
+    <ButtonLabel class="button-label">Exit VR</ButtonLabel>
   </Button>
 </Panel>

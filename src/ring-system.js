@@ -4,7 +4,7 @@
 // (maths in logic/ring-physics.js). You can also drag the ring with the mouse. While you hold it,
 // the pulls do not move it.
 import { Pressed, RayInteractable, createSystem } from '@iwsdk/core';
-import { CENTER_RING_OUTER_RADIUS, buildCenterRing } from './lab-assets/center-ring-asset.js';
+import { buildCenterRing } from './lab-assets/center-ring-asset.js';
 import { buildForceTable } from './lab-assets/force-table-asset.js';
 import { labState, pulleyArms } from './lab-state.js';
 import { claimPress, isLeftButtonDown } from './left-button.js';

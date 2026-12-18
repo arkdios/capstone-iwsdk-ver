@@ -1,8 +1,23 @@
 // lab-hud.js
-// The page buttons on top of the 3D view: choose a case, and put every part back.
+// The page HUD on top of the 3D view:
+// - top left: the case buttons, what the case needs, the step the student is on with its checks,
+//   and the Record, Data and Finish buttons
+// - top right, under the view arrows: Reset parts and Enter VR
+// - inside VR (emulator on a desktop): only an Exit VR button
+// - under those: frames per second
+// It also opens the start screen, and the finish screen once all four cases are recorded.
+import { VisibilityState } from '@iwsdk/core';
+import { renderDataSheet } from './data-sheet.js';
+import { showFinishScreen } from './finish-screen.js';
 import { currentCase, labState, resetParts, selectCase } from './lab-state.js';
+import { checkLabel } from './logic/check-labels.js';
 import { LAB5_CASES } from './logic/lab5-cases.js';
-import { createButton, createOverlay } from './page-overlay.js';
+import { STAGES, stageTitle } from './logic/lab5-steps.js';
+import { clearRecords, loadSavedRecords, recordMeasurement, recordedCases } from './measurement-recorder.js';
+import { createButton, createElement, createOverlay } from './page-overlay.js';
+import { showStartScreen } from './start-screen.js';
+
+const MAX_CHECK_LINES = 6; // failed checks first, so what to fix is always on screen
 
 // "Case A: 30° 200 g, 120° 200 g" for the case that is set up.
 function caseSummary() {
@@ -10,32 +25,176 @@ function caseSummary() {
   return `Case ${labState.caseId}: ${loads.join(', ')}`;
 }
 
-export function setupLabHud() {
-  const panel = createOverlay('left:12px;top:12px');
-  const buttons = new Map();
-  const summary = document.createElement('div');
-  summary.style.cssText = 'margin-top:6px;font-size:18px';
+// "Step 2 of 4: Pull the spring scale", or "Case saved" when the case has a record.
+function stepText(stage) {
+  if (stage === 'done') return 'Case saved. Pick the next case, or record again.';
+  return `Step ${STAGES.indexOf(stage) + 1} of 4: ${stageTitle(stage)}`;
+}
 
-  function refresh() {
-    for (const [id, button] of buttons) {
-      button.style.background = id === labState.caseId ? '#f5d90a' : '';
-      button.style.fontWeight = id === labState.caseId ? '700' : '400';
+// The line under the checks: what Record would save, or what it waits for.
+function readyText(monitor) {
+  if (monitor.ready) {
+    const { scaleReadingN, scaleAngleDeg } = monitor.reading;
+    const kept = `${scaleReadingN.toFixed(2)} N at ${Math.round(scaleAngleDeg)}°`;
+    if (monitor.balancedNow) return `Balanced: ${kept}. Press Record.`;
+    return `Balanced reading kept: ${kept}. You can let go of the scale. Press Record.`;
+  }
+  return monitor.stage === 'done' ? '' : 'Record turns on when every line has a tick.';
+}
+
+// Starts VR when the browser can. On a desktop the page injects the IWER emulator, so this works there too.
+async function enterVR(world, note) {
+  let supported = false;
+  try {
+    supported = Boolean(await navigator.xr?.isSessionSupported('immersive-vr'));
+  } catch {
+    supported = false; // blocked by the browser or by a page setting
+  }
+  if (!supported) {
+    note.textContent = 'This browser has no VR. Use Chrome, or the Quest browser.';
+    return;
+  }
+  note.textContent = '';
+  world.launchXR();
+}
+
+// A small window over the page with the data table (the Data button).
+function showDataWindow() {
+  document.querySelector('.hud-screen.data')?.remove();
+  const screen = createElement('div', 'hud-screen data');
+  screen.setAttribute('role', 'dialog');
+  screen.setAttribute('aria-label', 'Recorded data');
+  const card = createElement('div', 'hud-card');
+  const sheet = createElement('div');
+  renderDataSheet(sheet);
+  const close = createButton('Close', () => screen.remove(), 'primary');
+  card.append(createElement('h1', '', 'Recorded data'), sheet, createElement('div', 'hud-row'), close);
+  screen.append(card);
+  document.body.appendChild(screen);
+  close.focus();
+}
+
+/**
+ * @param {object} world The IWSDK world.
+ * @param {{statusLine: HTMLElement}} help From setupHelpPanel(), for the start screen's backend line.
+ */
+export function setupLabHud(world, help) {
+  // ---------- top left: cases, step, record ----------
+  const panel = createOverlay('left:12px;top:12px;width:min(370px,calc(100vw - 24px))');
+  const caseRow = createElement('div', 'hud-row');
+  caseRow.append(createElement('span', 'hud-title', 'Case'));
+  const caseButtons = new Map();
+  for (const lab of LAB5_CASES) {
+    const button = createButton(lab.id, () => {
+      selectCase(lab.id);
+      refreshCase();
+    });
+    button.setAttribute('aria-label', `Case ${lab.id}`);
+    caseButtons.set(lab.id, button);
+    caseRow.append(button);
+  }
+  const summary = createElement('div', 'hud-title');
+  const step = createElement('div', '', 'Loading the lab...');
+  const checks = createElement('ul', 'hud-checks');
+  const ready = createElement('div', 'hud-muted', '');
+  const recordButton = createButton('Record', onRecord, 'primary');
+  recordButton.disabled = true;
+  const dataButton = createButton('Data', showDataWindow);
+  const finishButton = createButton('Finish', () => openFinish());
+  const actionsRow = createElement('div', 'hud-row');
+  actionsRow.append(recordButton, dataButton, finishButton);
+  const saved = createElement('div', 'hud-muted', '');
+  panel.append(caseRow, summary, step, checks, ready, actionsRow, saved);
+
+  function refreshCase() {
+    for (const [id, button] of caseButtons) {
+      button.classList.toggle('selected', id === labState.caseId);
+      button.setAttribute('aria-pressed', String(id === labState.caseId));
     }
     summary.textContent = caseSummary();
   }
 
-  const row = document.createElement('div');
-  for (const lab of LAB5_CASES) {
-    const button = createButton(`Case ${lab.id}`, () => {
-      selectCase(lab.id);
-      refresh();
-    });
-    buttons.set(lab.id, button);
-    row.append(button);
+  function refreshSaved() {
+    const done = recordedCases();
+    saved.textContent = `Recorded: ${done.length ? done.join(', ') : 'none yet'} (of A, B, C, D)`;
   }
-  panel.append(row, summary);
-  refresh();
 
-  const resetPanel = createOverlay('right:12px;top:80px');
-  resetPanel.append(createButton('Reset parts', resetParts));
+  // Five times a second, from the lab monitor.
+  function onMonitor(monitor) {
+    step.textContent = stepText(monitor.stage);
+    const ordered = [...monitor.checks.filter((check) => !check.passed), ...monitor.checks.filter((check) => check.passed)];
+    const lines = ordered.slice(0, MAX_CHECK_LINES).map((check) => {
+      return createElement('li', check.passed ? 'ok' : 'bad', checkLabel(check));
+    });
+    checks.replaceChildren(...lines);
+    recordButton.disabled = !monitor.ready;
+    ready.textContent = readyText(monitor);
+    fps.textContent = `FPS: ${Math.round(monitor.perf.fps)}`;
+  }
+
+  let finishShown = false;
+  function onRecord() {
+    const record = recordMeasurement();
+    if (!record) return;
+    saved.textContent = `Saved Case ${record.caseId}: ${record.forceN.toFixed(2)} ± ${record.forceErrorN.toFixed(2)} N at ${record.angleDeg.toFixed(1)}°`;
+    setTimeout(refreshSaved, 2500);
+    if (!finishShown && recordedCases().length === LAB5_CASES.length) {
+      finishShown = true;
+      openFinish();
+    }
+  }
+
+  function openFinish() {
+    showFinishScreen({ onRestart: restart });
+  }
+
+  // Start again: no data, Case A, parts back, start screen.
+  function restart() {
+    clearRecords();
+    finishShown = false;
+    selectCase('A');
+    refreshCase();
+    refreshSaved();
+    openStart();
+  }
+
+  // ---------- top right: reset and VR ----------
+  const actions = createOverlay('right:12px;top:80px;max-width:220px');
+  const vrNote = createElement('div', 'hud-muted', '');
+  const actionRow = createElement('div', 'hud-row');
+  actionRow.append(
+    createButton('Reset parts', resetParts),
+    createButton('Enter VR', () => enterVR(world, vrNote)),
+  );
+  const fps = createElement('div', 'hud-muted', 'FPS: --');
+  actions.append(actionRow, vrNote, fps);
+
+  // ---------- in VR: only Exit VR (the rest of the HUD hides) ----------
+  const vrBox = createOverlay('right:12px;top:12px');
+  vrBox.classList.add('vr-only');
+  vrBox.append(createButton('Exit VR', () => world.exitXR(), 'primary'));
+  world.visibilityState.subscribe((state) => {
+    document.body.classList.toggle('in-vr', state !== VisibilityState.NonImmersive);
+  });
+
+  // ---------- start screen ----------
+  function openStart() {
+    showStartScreen({
+      onStart: () => {},
+      onEnterVR: () => enterVR(world, vrNote),
+      statusLine: help.statusLine,
+      savedCount: labState.records.length,
+      onClearSaved: () => {
+        clearRecords();
+        refreshSaved();
+      },
+    });
+  }
+
+  labState.monitorListeners.push(onMonitor);
+  labState.caseListeners.push(refreshCase);
+  loadSavedRecords();
+  refreshCase();
+  refreshSaved();
+  openStart();
 }

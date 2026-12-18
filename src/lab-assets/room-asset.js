@@ -54,8 +54,9 @@ function wall(width, height, material, position, yaw) {
 }
 
 /**
- * @returns {{room: Group, floor: Mesh}} The room, and its floor (the floor takes the
- *   locomotion component, so the user can move around on it in VR).
+ * @returns {{room: Group, floor: Mesh, walls: Group}} The room, its floor and its four walls. The
+ *   floor and the walls take the locomotion component: the user walks on the floor in VR, and
+ *   the walls stop the thumbstick slide.
  */
 export function buildRoom() {
   const room = new Group();
@@ -100,6 +101,8 @@ export function buildRoom() {
     }
   }
 
-  room.add(floor, ceiling, front, back, left, right, trimFront, trimBack, trimLeft, trimRight);
-  return { room, floor };
+  const walls = new Group();
+  walls.add(front, back, left, right);
+  room.add(floor, ceiling, trimFront, trimBack, trimLeft, trimRight);
+  return { room, floor, walls };
 }

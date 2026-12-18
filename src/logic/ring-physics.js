@@ -3,6 +3,10 @@
 // cancel. Each hanging mass pulls it toward its pulley with a force of m x g. The spring scale pulls
 // it with the force of its spring. We move the ring a little each frame toward the balance spot
 import {
+  BENCH_DEPTH,
+  BENCH_TOP_Y,
+  BENCH_WIDTH,
+  RING_POST_PLAY,
   TABLE_RADIUS,
   TABLE_X,
   TABLE_Y,
@@ -16,8 +20,9 @@ export const SCALE_STRING_LENGTH = 1.3; // metres, from the ring over the rim to
 export const SCALE_MAX_EXTENSION = 0.36; // how far the rod can slide out, at 6 N
 export const SCALE_SPRING_RATE = SCALE_MAX_N / SCALE_MAX_EXTENSION; // newtons per metre
 export const RING_SPEED_PER_N = 0.25; // metres per second of ring movement for each newton of pull
-export const RING_REACH = TABLE_RADIUS - 0.069 - 0.02; // keeps the whole ring on the table top
-const RIM_LIFT = 0.004; // the string lies just above the table top
+// The ring goes around the centre post, so the post stops it: it can only move this far from the centre.
+export const RING_REACH = RING_POST_PLAY;
+const RIM_LIFT = 0.004; // the string lies just above the table top (and the bench top)
 const SUB_STEPS = 3;
 const QUIET_FORCE = 1e-4; // a pull this small is no pull
 
@@ -33,10 +38,52 @@ function lerp3(a, b, share) {
   };
 }
 
+// Length of a line through a list of points.
+function polylineLength(points) {
+  let length = 0;
+  for (let i = 1; i < points.length; i++) length += distance3(points[i - 1], points[i]);
+  return length;
+}
+
+// The point at a given distance along a line through a list of points. Past the end: the last point.
+function pointAlong(points, along) {
+  let walked = 0;
+  for (let i = 1; i < points.length; i++) {
+    const piece = distance3(points[i - 1], points[i]);
+    if (walked + piece >= along) return lerp3(points[i - 1], points[i], piece > 0 ? (along - walked) / piece : 0);
+    walked += piece;
+  }
+  return { ...points[points.length - 1] };
+}
+
+// True when a spot (x, z) is over the bench top.
+function overBench(x, z) {
+  return Math.abs(x - TABLE_X) <= BENCH_WIDTH / 2 && Math.abs(z - TABLE_Z) <= BENCH_DEPTH / 2;
+}
+
+/**
+ * A string that runs from `from` (over the bench) to a hand off the bench and lower than the bench
+ * top would cut through the bench. It bends over the bench edge instead. Returns that corner, or
+ * null when the straight line stays above the bench.
+ */
+function benchEdgeCorner(from, hand) {
+  if (overBench(hand.x, hand.z)) return null;
+  const dx = hand.x - from.x;
+  const dz = hand.z - from.z;
+  let share = 1; // share of the way from `from` to the hand where the line leaves the bench top
+  if (dx !== 0) share = Math.min(share, (TABLE_X + Math.sign(dx) * (BENCH_WIDTH / 2) - from.x) / dx);
+  if (dz !== 0) share = Math.min(share, (TABLE_Z + Math.sign(dz) * (BENCH_DEPTH / 2) - from.z) / dz);
+  const edgeY = BENCH_TOP_Y + RIM_LIFT;
+  const lineY = from.y + (hand.y - from.y) * share;
+  if (lineY >= edgeY) return null;
+  return { x: from.x + dx * share, y: edgeY, z: from.z + dz * share };
+}
+
 /**
  * The route of the scale string: ring, then over the table rim (if the scale is outside the
- * table), then to the scale hand.
- * @returns {{rim: object | null, length: number}} `rim` is the point where the string leaves the table.
+ * table), then over the bench edge (if the scale is off the bench and low), then to the scale hand.
+ * @returns {{rim: object | null, corners: object[], length: number}} `rim` is the point where the
+ *   string leaves the table. `corners` lists every bend, from the ring side.
  */
 export function scaleRoute(ring, hand) {
   const ringPoint = { x: ring.x, y: RING_Y, z: ring.z };
@@ -44,26 +91,36 @@ export function scaleRoute(ring, hand) {
   const dz = hand.z - TABLE_Z;
   const flat = Math.hypot(dx, dz);
   if (flat <= TABLE_RADIUS) {
-    return { rim: null, length: distance3(ringPoint, hand) };
+    return { rim: null, corners: [], length: distance3(ringPoint, hand) };
   }
   const rim = {
     x: TABLE_X + (dx / flat) * TABLE_RADIUS,
     y: TABLE_Y + RIM_LIFT,
     z: TABLE_Z + (dz / flat) * TABLE_RADIUS,
   };
-  return { rim, length: distance3(ringPoint, rim) + distance3(rim, hand) };
+  const corners = [rim];
+  const edge = benchEdgeCorner(rim, hand);
+  if (edge !== null) corners.push(edge);
+  return { rim, corners, length: polylineLength([ringPoint, ...corners, hand]) };
 }
 
-// The point at a given distance along the route, counted from the ring.
-function pointAlongRoute(ring, hand, route, along) {
-  const ringPoint = { x: ring.x, y: RING_Y, z: ring.z };
-  const corner = route.rim ?? hand;
-  const firstLeg = distance3(ringPoint, corner);
-  if (along <= firstLeg || route.rim === null) {
-    return lerp3(ringPoint, corner, firstLeg > 0 ? Math.min(along / firstLeg, 1) : 0);
+// Every point of the route, from the ring to the hand.
+function routePoints(ring, hand, route) {
+  return [{ x: ring.x, y: RING_Y, z: ring.z }, ...route.corners, { ...hand }];
+}
+
+/**
+ * What to draw for the scale string: the points from the ring to where the string ends, and where
+ * the spring rod starts. If the string ends before the last bend, the string is drawn to that bend
+ * and the rod runs from there, so neither cuts through the bench.
+ */
+function stringDrawing(points, taut, stringEnd) {
+  if (!taut) return { drawPoints: points, rodStart: null };
+  const lastCorner = points.length - 2; // the last bend (index 0 is the ring itself)
+  if (polylineLength(points.slice(0, lastCorner + 1)) >= SCALE_STRING_LENGTH) {
+    return { drawPoints: points.slice(0, -1), rodStart: points[lastCorner] };
   }
-  const secondLeg = distance3(route.rim, hand);
-  return lerp3(route.rim, hand, secondLeg > 0 ? Math.min((along - firstLeg) / secondLeg, 1) : 1);
+  return { drawPoints: [...points.slice(0, -1), stringEnd], rodStart: stringEnd };
 }
 
 /**
@@ -77,6 +134,7 @@ function pointAlongRoute(ring, hand, route, along) {
  *   `slack` is how much string is loose (0 when taut). `stringEnd` is where the string ends:
  *   the hand when the string is loose, otherwise the point one string length from the ring.
  *   `pullX` and `pullZ` are the unit direction (along the table) in which the string pulls the ring.
+ *   `drawPoints` is the string to draw, and `rodStart` where the spring rod starts (null when loose).
  */
 export function scaleStringState(ring, hand) {
   const route = scaleRoute(ring, hand);
@@ -87,12 +145,15 @@ export function scaleStringState(ring, hand) {
   const toLength = Math.hypot(toX, toZ) || 1;
   const taut = stretch > 0;
   const extension = Math.min(Math.max(stretch, 0), SCALE_MAX_EXTENSION);
+  const points = routePoints(ring, hand, route);
+  const stringEnd = taut ? pointAlong(points, SCALE_STRING_LENGTH) : { ...hand };
   return {
     forceN: extension * SCALE_SPRING_RATE,
     taut,
     slack: taut ? 0 : -stretch,
     route,
-    stringEnd: taut ? pointAlongRoute(ring, hand, route, SCALE_STRING_LENGTH) : { ...hand },
+    stringEnd,
+    ...stringDrawing(points, taut, stringEnd),
     pullX: toX / toLength,
     pullZ: toZ / toLength,
   };
@@ -106,14 +167,7 @@ export function limitScaleHand(ring, hand) {
   const route = scaleRoute(ring, hand);
   const longest = SCALE_STRING_LENGTH + SCALE_MAX_EXTENSION;
   if (route.length <= longest) return hand;
-  const ringPoint = { x: ring.x, y: RING_Y, z: ring.z };
-  if (route.rim === null) {
-    return lerp3(ringPoint, hand, longest / route.length);
-  }
-  const rest = longest - distance3(ringPoint, route.rim);
-  const legLength = distance3(route.rim, hand);
-  if (rest <= 0) return { ...route.rim };
-  return lerp3(route.rim, hand, rest / legLength);
+  return pointAlong(routePoints(ring, hand, route), longest);
 }
 
 export const LOOSE_SCALE_SPEED = 1.5; // metres per second: how fast a string drags in a scale nobody holds
@@ -126,7 +180,7 @@ export function pullInScale(ring, hand, deltaSeconds) {
   const route = scaleRoute(ring, hand);
   const excess = route.length - SCALE_STRING_LENGTH;
   if (excess <= 0) return hand;
-  const corner = route.rim ?? { x: ring.x, z: ring.z };
+  const corner = route.corners[route.corners.length - 1] ?? { x: ring.x, z: ring.z };
   const dx = corner.x - hand.x;
   const dz = corner.z - hand.z;
   const flat = Math.hypot(dx, dz);

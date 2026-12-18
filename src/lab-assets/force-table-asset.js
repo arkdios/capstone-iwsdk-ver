@@ -13,14 +13,14 @@ import {
   SphereGeometry,
   Vector3,
 } from '@iwsdk/core';
-import { TABLE_LEG_HEIGHT, TABLE_RADIUS, TABLE_THICKNESS } from '../table-constants.js';
+import { CENTER_POST_RADIUS, TABLE_LEG_HEIGHT, TABLE_RADIUS, TABLE_THICKNESS } from '../table-constants.js';
 import { COLORS, solid } from './lab-palette.js';
 
 const FACE_TEXTURE_SIZE = 2048; // pixels of the picture drawn on the table top
 const FACE_COLOR = '#f1f1ee';
 const SCALE_COLOR = '#1f4f9f'; // the blue degree marks
 const SCALE_OUTER = 0.97; // the degree marks end here, as a share of the table radius
-const POST_RADIUS = 0.018;
+const POST_RADIUS = CENTER_POST_RADIUS; // shared with the ring maths, so the ring stops at the post
 const POST_HEIGHT = 0.09;
 const LEG_ANGLES_DEG = [60, 180, 300]; // one leg far from the viewer, two near (slide 18)
 const LEG_TOP_RADIUS = 0.42; // where a leg meets the table, as a share of the table radius

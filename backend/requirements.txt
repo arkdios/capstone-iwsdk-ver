@@ -1,0 +1,10 @@
+fastapi
+# 0.51 or newer: CORS needs allow_private_network (main.py)
+starlette>=0.51
+uvicorn[standard]
+pydantic>=2
+python-dotenv
+openai
+chromadb
+sentence-transformers
+pypdf
